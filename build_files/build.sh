@@ -106,12 +106,24 @@ rm -f /etc/pki/akmods/private/private_key.priv
 dnf5 remove -y akmod-v4l2loopback akmods "kernel-devel-${KVER}"
 
 # ---------------------------------------------------------------------------
-# 6. Services
+# 6. JetBrainsMono Nerd Font
+# ---------------------------------------------------------------------------
+FONT_DIR=/usr/share/fonts/jetbrains-mono-nerd
+install -d "$FONT_DIR"
+curl -fsSL -o /tmp/JetBrainsMono.tar.xz \
+  https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
+tar -xJf /tmp/JetBrainsMono.tar.xz -C "$FONT_DIR"
+rm -f /tmp/JetBrainsMono.tar.xz
+fc-cache -f "$FONT_DIR"
+
+
+# ---------------------------------------------------------------------------
+# 7. Services
 # ---------------------------------------------------------------------------
 systemctl --global enable syncthing.service
 
 # ---------------------------------------------------------------------------
-# 7. Cleanup
+# 8. Cleanup
 # ---------------------------------------------------------------------------
 dnf5 clean all
 rm -rf /var/cache/* /var/log/* /var/tmp/* /var/usrlocal /var/lib/dnf /tmp/*
