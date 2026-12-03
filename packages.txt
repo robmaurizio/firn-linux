@@ -23,7 +23,6 @@ android-tools
 fuse-libs
 
 # Printing (try driverless IPP first; brlaser is the fallback)
-brlaser
 cups-pdf
 
 # Services
@@ -44,7 +43,6 @@ inxi
 librsvg2-tools
 micro
 plocate
-tealdeer
 translate-shell
 whois
 wl-clipboard
