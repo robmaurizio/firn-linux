@@ -16,3 +16,5 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     bash /ctx/build_files/build.sh
 
 RUN if command -v bootc >/dev/null 2>&1; then bootc container lint; fi
+
+LABEL org.opencontainers.image.source="https://github.com/robmaurizio/kinoite-image"

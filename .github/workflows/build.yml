@@ -61,3 +61,12 @@ jobs:
           podman tag "${IMAGE}:latest" "${IMAGE}:$(date -u +%Y%m%d)"
           podman push "${IMAGE}:latest"
           podman push "${IMAGE}:$(date -u +%Y%m%d)"
+      
+      - name: Prune old image versions
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: kinoite-image
+          package-type: container
+          min-versions-to-keep: 3
