@@ -74,14 +74,25 @@ printf 'g onepassword 1500\ng onepassword-cli 1600\n' >/usr/lib/sysusers.d/onepa
 [ -s /run/secrets/akmod_key ] || { echo "ERROR: akmod_key secret missing" >&2; exit 1; }
 [ -s "${CTX}/secureboot/public_key.der" ] || { echo "ERROR: secureboot/public_key.der missing" >&2; exit 1; }
 
-dnf5 install -y akmod-v4l2loopback "kernel-devel-${KVER}"
+# Fedora 44+ refuses to build akmods as root, and the akmod package's %post
+# scriptlet tries exactly that, which fails the whole dnf transaction. So:
+# install the akmod package with scriptlets disabled, then build the kmod RPM
+# ourselves as the unprivileged 'akmods' user and install the result.
+dnf5 install -y akmods "kernel-devel-${KVER}"
+dnf5 install -y --setopt=tsflags=noscripts akmod-v4l2loopback
 
 install -Dm640 -g akmods /run/secrets/akmod_key /etc/pki/akmods/private/private_key.priv
 install -Dm644 "${CTX}/secureboot/public_key.der" /etc/pki/akmods/certs/public_key.der
 
-akmods --force --kernels "${KVER}" --kmod v4l2loopback
-rpm -q kmod-v4l2loopback >/dev/null 2>&1 || \
-    dnf5 install -y /var/cache/akmods/v4l2loopback/kmod-v4l2loopback-*.rpm
+SRPM=""
+for f in /usr/src/akmods/v4l2loopback-kmod-*.src.rpm; do SRPM=$f; done
+[ -f "$SRPM" ] || { echo "ERROR: v4l2loopback kmod source RPM not found" >&2; exit 1; }
+
+KMOD_OUT=/tmp/kmod-out
+install -d -o akmods -g akmods "$KMOD_OUT"
+cd /tmp
+runuser -u akmods -- akmodsbuild --kernels "${KVER}" --outputdir "$KMOD_OUT" "$SRPM"
+dnf5 install -y "${KMOD_OUT}"/kmod-v4l2loopback-*.rpm
 depmod -a "${KVER}"
 
 KO=$(find "/usr/lib/modules/${KVER}" -name 'v4l2loopback.ko*' | head -n1)
