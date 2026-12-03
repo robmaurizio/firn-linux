@@ -17,4 +17,4 @@ systemctl --user enable --now syncthing.service
 espanso service register || true
 systemctl --user enable --now espanso-wayland.service || true
 
-echo "Done. Remaining manual steps: enroll the MOK key, add the printer, restore dotfiles."
+echo "Done. Remaining manual steps: enroll the MOK key, add the printe, add dotfiles."

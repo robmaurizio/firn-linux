@@ -50,3 +50,8 @@ zoxide
 
 # Not verified as Fedora packages, add once confirmed:
 # starship
+
+# Shell
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
