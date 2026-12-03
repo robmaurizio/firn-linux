@@ -1,0 +1,54 @@
+# One package per line. Comments and blank lines are ignored.
+# A name Fedora does not have fails the CI build, so fix the name and re-run.
+
+# Codecs for Dolphin thumbnails and other host apps (RPM Fusion free)
+libavcodec-freeworld
+
+# Dolphin / KDE extras
+dolphin-plugins
+ffmpegthumbs
+kdegraphics-thumbnailers
+kdenetwork-filesharing
+kio-admin
+
+# VPN (plugins plus the Plasma network applet pieces)
+NetworkManager-openvpn
+NetworkManager-openconnect
+plasma-nm-openvpn
+plasma-nm-openconnect
+
+# Hardware
+solaar-udev
+android-tools
+fuse-libs
+
+# Printing (try driverless IPP first; brlaser is the fallback)
+brlaser
+cups-pdf
+
+# Services
+syncthing
+
+# Fonts
+rsms-inter-fonts
+
+# CLI conveniences
+bat
+bind-utils
+duf
+eza
+gh
+glances
+hwinfo
+inxi
+librsvg2-tools
+micro
+plocate
+tealdeer
+translate-shell
+whois
+wl-clipboard
+zoxide
+
+# Not verified as Fedora packages, add once confirmed:
+# starship

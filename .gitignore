@@ -1,0 +1,9 @@
+# Signing keys and tokens never belong in git
+keys/
+*.priv
+*.key
+*.pem
+auth.json
+.env
+*.deb
+*.rpm

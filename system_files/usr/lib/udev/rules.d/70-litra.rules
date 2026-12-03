@@ -1,0 +1,4 @@
+# Logitech Litra lights: Glow (c900), Beam (c901), Beam LX (b901).
+# Trim or extend the product IDs to match what you own (lsusb shows them).
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c900|c901|b901", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="046d", ATTR{idProduct}=="c900|c901|b901", TAG+="uaccess"

@@ -1,0 +1,63 @@
+name: build-image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+env:
+  FEDORA_VERSION: "45"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache
+          df -h /
+
+      - name: Set image name
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          NAME="${GITHUB_REPOSITORY#*/}"
+          echo "IMAGE=ghcr.io/${OWNER}/${NAME,,}" >> "$GITHUB_ENV"
+
+      - name: Write signing key
+        env:
+          AKMOD_KEY: ${{ secrets.AKMOD_SIGNING_KEY }}
+        run: |
+          test -n "$AKMOD_KEY" || { echo "AKMOD_SIGNING_KEY secret is not set"; exit 1; }
+          umask 077
+          printf '%s\n' "$AKMOD_KEY" > "$RUNNER_TEMP/akmod_key"
+
+      - name: Build image
+        run: |
+          podman build \
+            --secret "id=akmod_key,src=${RUNNER_TEMP}/akmod_key" \
+            --build-arg "FEDORA_VERSION=${FEDORA_VERSION}" \
+            -t "${IMAGE}:latest" \
+            -f Containerfile .
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/akmod_key"
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push image
+        if: github.event_name != 'pull_request'
+        run: |
+          podman tag "${IMAGE}:latest" "${IMAGE}:$(date -u +%Y%m%d)"
+          podman push "${IMAGE}:latest"
+          podman push "${IMAGE}:$(date -u +%Y%m%d)"
