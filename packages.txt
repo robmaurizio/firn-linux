@@ -4,23 +4,9 @@
 # Codecs for Dolphin thumbnails and other host apps (RPM Fusion free)
 libavcodec-freeworld
 
-# Dolphin / KDE extras
-dolphin-plugins
-ffmpegthumbs
-kdegraphics-thumbnailers
-kdenetwork-filesharing
-kio-admin
-
-# VPN (plugins plus the Plasma network applet pieces)
-NetworkManager-openvpn
-NetworkManager-openconnect
-plasma-nm-openvpn
-plasma-nm-openconnect
-
 # Hardware
 solaar-udev
 android-tools
-fuse-libs
 
 # Printing (try driverless IPP first; brlaser is the fallback)
 cups-pdf
@@ -33,7 +19,6 @@ rsms-inter-fonts
 
 # CLI conveniences
 bat
-bind-utils
 distrobox
 duf
 eza
@@ -45,7 +30,6 @@ librsvg2-tools
 micro
 plocate
 translate-shell
-whois
 wl-clipboard
 zoxide
 

@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "17 9 * * 1,4"
+    - cron: '0 9 * * 4'
   workflow_dispatch:
 
 env:
@@ -61,7 +61,7 @@ jobs:
           podman tag "${IMAGE}:latest" "${IMAGE}:$(date -u +%Y%m%d)"
           podman push "${IMAGE}:latest"
           podman push "${IMAGE}:$(date -u +%Y%m%d)"
-      
+
       - name: Prune old image versions
         if: github.event_name != 'pull_request'
         continue-on-error: true

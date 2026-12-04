@@ -7,7 +7,6 @@ com.slack.Slack
 com.spotify.Client
 com.vscodium.codium
 io.github.pwr_solaar.solaar
-io.github.sigmasd.stimulator
 it.mijorus.gearlever
 md.obsidian.Obsidian
 org.inkscape.Inkscape
