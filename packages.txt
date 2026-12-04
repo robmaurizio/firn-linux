@@ -5,8 +5,9 @@
 libavcodec-freeworld
 
 # Hardware
-solaar-udev
 android-tools
+fuse-libs
+solaar-udev
 
 # Printing (try driverless IPP first; brlaser is the fallback)
 cups-pdf
