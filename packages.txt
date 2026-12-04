@@ -1,23 +1,11 @@
 # One package per line. Comments and blank lines are ignored.
 # A name Fedora does not have fails the CI build, so fix the name and re-run.
 
-# Codecs for Dolphin thumbnails and other host apps (RPM Fusion free)
-libavcodec-freeworld
-libheif-freeworld
-
-# Hardware
-android-tools
-fuse-libs
-solaar-udev
-
-# Printing (try driverless IPP first; brlaser is the fallback)
-cups-pdf
-
-# Services
-syncthing
-
-# Fonts
-rsms-inter-fonts
+# Claude Code (/sandbox) & Claude Cowork (local VM)
+socat
+qemu-system-x86-core
+edk2-ovmf
+virtiofsd
 
 # CLI conveniences
 bat
@@ -38,6 +26,24 @@ rclone
 translate-shell
 wl-clipboard
 zoxide
+
+# Codecs for Dolphin thumbnails and other host apps (RPM Fusion free)
+libavcodec-freeworld
+libheif-freeworld
+
+# Fonts
+rsms-inter-fonts
+
+# Hardware
+android-tools
+fuse-libs
+solaar-udev
+
+# Printing (try driverless IPP first; brlaser is the fallback)
+cups-pdf
+
+# Services
+syncthing
 
 # Shell
 zsh
