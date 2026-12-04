@@ -3,6 +3,7 @@
 
 # Codecs for Dolphin thumbnails and other host apps (RPM Fusion free)
 libavcodec-freeworld
+libheif-freeworld
 
 # Hardware
 android-tools
@@ -23,13 +24,17 @@ bat
 distrobox
 duf
 eza
+fzf
 gh
 glances
 hwinfo
 inxi
+just
 librsvg2-tools
 micro
 plocate
+podman-compose
+rclone
 translate-shell
 wl-clipboard
 zoxide
