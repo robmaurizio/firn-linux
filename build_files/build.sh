@@ -126,16 +126,17 @@ fc-cache -f "$FONT_DIR"
 
 # ---------------------------------------------------------------------------
 # 7. Firn: name, version, logo, brand fonts
-#    Only NAME, PRETTY_NAME, VARIANT and LOGO change, plus the standard
+#    Only NAME, VERSION, PRETTY_NAME, VARIANT and LOGO change, plus the standard
 #    IMAGE_ID/IMAGE_VERSION fields. ID and VERSION_ID stay Fedora's so
 #    toolbox, distrobox, Flatpak and scripts keep working.
 # ---------------------------------------------------------------------------
 : "${FIRN_VERSION:?ERROR: FIRN_VERSION is not set}"
 OSR=$(readlink -f /usr/lib/os-release)
-sed -i -E '/^(NAME|PRETTY_NAME|VARIANT|LOGO|IMAGE_ID|IMAGE_VERSION)=/d' "$OSR"
+sed -i -E '/^(NAME|VERSION|PRETTY_NAME|VARIANT|LOGO|IMAGE_ID|IMAGE_VERSION)=/d' "$OSR"
 cat >>"$OSR" <<EOF
 # Firn: Solid ground, quietly ready.
 NAME="Firn"
+VERSION="${FIRN_VERSION} (Fedora ${FEDORA})"
 PRETTY_NAME="Firn ${FIRN_VERSION} (Fedora ${FEDORA})"
 VARIANT="Firn"
 LOGO=firn
@@ -145,10 +146,21 @@ EOF
 # Fail the build if the edit didn't take or broke Fedora's identity.
 (
   . /usr/lib/os-release
-  [ "$ID" = fedora ] && [ "$VERSION_ID" = "$FEDORA" ] && [ "$NAME" = Firn ] \
+  [ "$ID" = fedora ] && [ "$VERSION_ID" = "$FEDORA" ] && [ "$NAME" = Firn ] && [ "$VERSION" = "${FIRN_VERSION} (Fedora ${FEDORA})" ] \
     && [ "$IMAGE_VERSION" = "$FIRN_VERSION" ] && [ "$LOGO" = firn ]
 ) || { echo "ERROR: os-release check failed" >&2; cat /usr/lib/os-release >&2; exit 1; }
 echo "os-release: $(. /usr/lib/os-release; echo "$PRETTY_NAME")"
+
+# System Settings > About this System reads this file, not os-release, for the
+# logo. Fedora's copy points at its own logo. UseOSReleaseVersion shows VERSION
+# ("26.12.05 (Fedora 45)") in the title instead of the bare VERSION_ID.
+cat >/etc/xdg/kcm-about-distrorc <<'EOF'
+[General]
+LogoPath=/usr/share/icons/hicolor/scalable/apps/firn.svg
+Variant=Solid ground, quietly ready.
+Website=https://github.com/robmaurizio/kinoite-image/releases
+UseOSReleaseVersion=true
+EOF
 
 for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
          /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json; do
