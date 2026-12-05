@@ -1,6 +1,6 @@
-# Kinoite custom image
+# Firn
 
-A private, daily-built Fedora Kinoite image: stock Kinoite plus a short list of
+A private, twice weekly Fedora Kinoite image: stock Kinoite plus a short list of
 host packages, a signed `v4l2loopback` module, and the udev rules for Solaar,
 Vial and Litra. Everything else lives in Flatpaks, a distrobox, and your dotfiles.
 
