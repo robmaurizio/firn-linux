@@ -158,7 +158,7 @@ cat >/etc/xdg/kcm-about-distrorc <<'EOF'
 [General]
 LogoPath=/usr/share/icons/hicolor/scalable/apps/firn.svg
 Variant=Solid ground, quietly ready.
-Website=https://github.com/robmaurizio/kinoite-image/releases
+Website=https://github.com/robmaurizio/firn-linux/releases
 UseOSReleaseVersion=true
 EOF
 

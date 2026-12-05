@@ -222,6 +222,6 @@ jobs:
         continue-on-error: true
         uses: actions/delete-package-versions@v5
         with:
-          package-name: kinoite-image
+          package-name: firn-linux
           package-type: container
           min-versions-to-keep: 3

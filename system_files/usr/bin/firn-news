@@ -7,7 +7,7 @@
 #   firn-news --all    the last 10 releases, whatever you're running
 set -euo pipefail
 
-REPO="${FIRN_REPO:-robmaurizio/kinoite-image}"
+REPO="${FIRN_REPO:-robmaurizio/firn-linux}"
 full=0 all=0
 for a in "$@"; do
   case "$a" in

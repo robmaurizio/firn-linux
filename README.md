@@ -36,7 +36,7 @@ Store `keys/private_key.priv` in 1Password. `keys/` is git-ignored.
 ### 2. Create the private repo and add the secret
 
 ```bash
-gh repo create kinoite-image --private --source=. --push
+gh repo create firn-linux --private --source=. --push
 gh secret set AKMOD_SIGNING_KEY < keys/private_key.priv
 ```
 
@@ -60,7 +60,7 @@ support fine-grained tokens. Keep it in 1Password.
 3. Rebase onto your image (replace the owner and name):
 
    ```bash
-   rpm-ostree rebase ostree-unverified-registry:ghcr.io/OWNER/kinoite-image:latest
+   rpm-ostree rebase ostree-unverified-registry:ghcr.io/OWNER/firn-linux:latest
    systemctl reboot
    ```
 
