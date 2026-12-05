@@ -115,3 +115,41 @@ each works, and confirm 3440x1440 at 100Hz in Display settings.
 - **Litra does not respond.** Adjust the product IDs in
   `system_files/usr/lib/udev/rules.d/70-litra.rules` and install whatever
   tool you use to drive it.
+
+## Firn
+
+The image calls itself **Firn** (*Solid ground, quietly ready.*). Versions are
+`YY.MM.DD` in Minneapolis time, with `.1`, `.2` for a second build the same day,
+and show up as `Firn 26.12.05 (Fedora 45)` in About This System and the boot menu.
+`ID` and `VERSION_ID` in os-release stay Fedora's on purpose.
+
+| Path | What it does |
+| --- | --- |
+| `branding/` | Source SVGs from the maurizio.ooo brand book (not shipped as-is) |
+| `system_files/usr/share/fonts/` | Jost and Inter Tight (OFL), committed so builds don't download them |
+| `system_files/usr/share/wallpapers/Firn/` | Nadelstreu wallpaper, one gold tuft per the brand book |
+| `system_files/usr/bin/firn-news` | Release notes newer than the booted version |
+| `ci/fedora-hold.json` | Fedora hold state, updated by CI |
+| `ci/release-watchlist.txt` | Packages that get a line at the top of each release note |
+| `scripts/ci/` | Version, hold and release-note scripts used by the workflow |
+
+**Builds.** Wednesday and Saturday mornings, on push, or by hand. A build only
+publishes (image tags `latest` and the version, plus a GitHub release) when the
+package list or the image-relevant files changed since the last release.
+
+**Fedora hold.** When a new Fedora release is listed as stable for Kinoite, CI
+records the date and keeps building the current release for 28 days, then
+switches by itself. If the first build on the new release fails, the same run
+falls back to the current release and tries again next time.
+
+**After a rebase onto a Firn build (once):**
+
+- `gh auth login`, then `firn-news` shows what's new before you update
+- System Settings → Wallpaper: pick *Firn · Nadelstreu*
+- System Settings → Login Screen: pick the same wallpaper for the login screen
+
+Test the scripts without CI:
+
+```bash
+python3 scripts/ci/fedora_target.py decide --state /tmp/hold.json --today 2027-05-20
+```

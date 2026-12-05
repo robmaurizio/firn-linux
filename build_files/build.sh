@@ -108,22 +108,67 @@ dnf5 remove -y akmod-v4l2loopback akmods "kernel-devel-${KVER}"
 # ---------------------------------------------------------------------------
 # 6. JetBrainsMono Nerd Font
 # ---------------------------------------------------------------------------
+# Pinned: bump NERD_FONTS_VERSION and NERD_FONTS_SHA256 together.
+# Get the new checksum with:
+#   curl -fsSL <url> | sha256sum
+NERD_FONTS_VERSION=v3.5.1
+NERD_FONTS_SHA256=04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
 FONT_DIR=/usr/share/fonts/jetbrains-mono-nerd
 install -d "$FONT_DIR"
 curl -fsSL -o /tmp/JetBrainsMono.tar.xz \
-  https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
+  "https://github.com/ryanoasis/nerd-fonts/releases/download/${NERD_FONTS_VERSION}/JetBrainsMono.tar.xz"
+echo "${NERD_FONTS_SHA256}  /tmp/JetBrainsMono.tar.xz" | sha256sum -c - \
+  || { echo "ERROR: JetBrainsMono.tar.xz checksum mismatch" >&2; exit 1; }
 tar -xJf /tmp/JetBrainsMono.tar.xz -C "$FONT_DIR"
 rm -f /tmp/JetBrainsMono.tar.xz
 fc-cache -f "$FONT_DIR"
 
 
 # ---------------------------------------------------------------------------
-# 7. Services
+# 7. Firn: name, version, logo, brand fonts
+#    Only NAME, PRETTY_NAME, VARIANT and LOGO change, plus the standard
+#    IMAGE_ID/IMAGE_VERSION fields. ID and VERSION_ID stay Fedora's so
+#    toolbox, distrobox, Flatpak and scripts keep working.
+# ---------------------------------------------------------------------------
+: "${FIRN_VERSION:?ERROR: FIRN_VERSION is not set}"
+OSR=$(readlink -f /usr/lib/os-release)
+sed -i -E '/^(NAME|PRETTY_NAME|VARIANT|LOGO|IMAGE_ID|IMAGE_VERSION)=/d' "$OSR"
+cat >>"$OSR" <<EOF
+# Firn: Solid ground, quietly ready.
+NAME="Firn"
+PRETTY_NAME="Firn ${FIRN_VERSION} (Fedora ${FEDORA})"
+VARIANT="Firn"
+LOGO=firn
+IMAGE_ID=firn
+IMAGE_VERSION=${FIRN_VERSION}
+EOF
+# Fail the build if the edit didn't take or broke Fedora's identity.
+(
+  . /usr/lib/os-release
+  [ "$ID" = fedora ] && [ "$VERSION_ID" = "$FEDORA" ] && [ "$NAME" = Firn ] \
+    && [ "$IMAGE_VERSION" = "$FIRN_VERSION" ] && [ "$LOGO" = firn ]
+) || { echo "ERROR: os-release check failed" >&2; cat /usr/lib/os-release >&2; exit 1; }
+echo "os-release: $(. /usr/lib/os-release; echo "$PRETTY_NAME")"
+
+for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
+         /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json; do
+  [ -s "$f" ] || { echo "ERROR: missing $f (system_files not copied?)" >&2; exit 1; }
+done
+fc-cache -f /usr/share/fonts/jost /usr/share/fonts/inter-tight
+FAMILIES=$(fc-list : family)
+grep -q 'Inter Tight' <<<"$FAMILIES" || { echo "ERROR: Inter Tight not registered" >&2; exit 1; }
+grep -q 'Jost' <<<"$FAMILIES" || { echo "ERROR: Jost not registered" >&2; exit 1; }
+if command -v gtk-update-icon-cache >/dev/null; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+fi
+
+# ---------------------------------------------------------------------------
+# 8. Services
 # ---------------------------------------------------------------------------
 systemctl --global enable syncthing.service
 
 # ---------------------------------------------------------------------------
-# 8. Cleanup
+# 9. Cleanup
 # ---------------------------------------------------------------------------
 dnf5 clean all
 rm -rf /var/cache/* /var/log/* /var/tmp/* /var/usrlocal /var/lib/dnf /tmp/*

@@ -1,0 +1,67 @@
+#!/usr/bin/bash
+# firn-news: show what's new in Firn since the version you're running.
+# Read-only. Needs `gh auth login` once (the repo is private).
+#
+#   firn-news          release notes newer than the booted version
+#   firn-news --full   include the full package diffs
+#   firn-news --all    the last 10 releases, whatever you're running
+set -euo pipefail
+
+REPO="${FIRN_REPO:-robmaurizio/kinoite-image}"
+full=0 all=0
+for a in "$@"; do
+  case "$a" in
+    --full) full=1 ;;
+    --all) all=1 ;;
+    -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $a" >&2; exit 2 ;;
+  esac
+done
+
+command -v gh >/dev/null || { echo "gh is not installed" >&2; exit 1; }
+gh auth status >/dev/null 2>&1 || { echo "Run 'gh auth login' first (the Firn repo is private)." >&2; exit 1; }
+
+booted=$( . /usr/lib/os-release; echo "${IMAGE_VERSION:-}" )
+b=$'\e[1m' d=$'\e[2m' y=$'\e[33m' n=$'\e[0m'
+[ -t 1 ] || { b='' d='' y='' n=''; }
+
+mapfile -t tags < <(gh release list -R "$REPO" --limit 40 --exclude-drafts --json tagName -q '.[].tagName')
+if [ ${#tags[@]} -eq 0 ]; then echo "No Firn releases yet."; exit 0; fi
+
+newer=()
+if (( all )) || [ -z "$booted" ]; then
+  newer=("${tags[@]:0:10}")
+  [ -z "$booted" ] && echo "${d}Can't tell which Firn version is booted; showing the latest releases.${n}"
+else
+  for t in "${tags[@]}"; do
+    [ "$t" = "$booted" ] && break
+    # stop at anything older than what's booted
+    [ "$(printf '%s\n%s\n' "$t" "$booted" | sort -V | tail -n1)" = "$booted" ] && break
+    newer+=("$t")
+  done
+fi
+
+if [ ${#newer[@]} -eq 0 ]; then
+  echo "${b}You're on the latest Firn: ${booted}${n}"
+  exit 0
+fi
+
+{
+  if (( ! all )) && [ -n "$booted" ]; then
+    echo "${b}Running Firn ${booted}. ${#newer[@]} newer release(s):${n}"
+  fi
+  # oldest first, so it reads in order
+  for (( i=${#newer[@]}-1; i>=0; i-- )); do
+    t=${newer[$i]}
+    title=$(gh release view "$t" -R "$REPO" --json name -q .name)
+    body=$(gh release view "$t" -R "$REPO" --json body -q .body)
+    if (( ! full )); then
+      body=$(printf '%s\n' "$body" | sed '/^<details>/,/^<\/details>/d')
+    fi
+    echo
+    echo "${y}━━ ${title} ━━${n}"
+    printf '%s\n' "$body" | sed -e 's/^> \[!\(IMPORTANT\|WARNING\|NOTE\)\]$/> \1:/'
+  done
+  echo
+  echo "${d}Update with: rpm-ostree upgrade   (applies on next reboot)${n}"
+} | if [ -t 1 ]; then less -FRX; else cat; fi

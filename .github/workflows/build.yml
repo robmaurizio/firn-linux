@@ -3,22 +3,43 @@ name: build-image
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - ".directory"
+      - "branding/**"
+      - "flatpaks.txt"
+      - "scripts/post-install.sh"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - ".directory"
+      - "branding/**"
   schedule:
-    - cron: "17 11 * * 3,6"
+    - cron: "17 11 * * 3,6" # Wed and Sat, 05:17 in Minneapolis (06:17 in summer)
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish even if nothing changed"
+        type: boolean
+        default: false
 
-env:
-  FEDORA_VERSION: "45"
+# A newer push cancels an older build that is still running.
+concurrency:
+  group: build-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write # releases, tags, and the Fedora hold state file
       packages: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags and history for versions and release notes
 
       - name: Free disk space
         run: |
@@ -31,6 +52,32 @@ jobs:
           NAME="${GITHUB_REPOSITORY#*/}"
           echo "IMAGE=ghcr.io/${OWNER}/${NAME,,}" >> "$GITHUB_ENV"
 
+      - name: Pick Fedora release (28-day hold on new releases)
+        id: fedora
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            # Pull requests never move the hold clock or try a new release.
+            cur=$(python3 -c 'import json;print(json.load(open("ci/fedora-hold.json"))["current"])')
+            printf 'current=%s\ntarget=%s\ncandidate=\nhold_until=\n' "$cur" "$cur" | tee -a "$GITHUB_OUTPUT"
+          else
+            python3 scripts/ci/fedora_target.py decide | tee -a "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the target base image exists
+        id: base
+        run: |
+          target=${{ steps.fedora.outputs.target }}
+          current=${{ steps.fedora.outputs.current }}
+          if [ "$target" != "$current" ] && ! skopeo inspect --raw "docker://quay.io/fedora/fedora-kinoite:${target}" >/dev/null 2>&1; then
+            echo "::warning::quay.io/fedora/fedora-kinoite:${target} not found; building ${current}"
+            target=$current
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+      - name: Pick version
+        id: version
+        run: echo "version=$(scripts/ci/next_version.sh)" | tee -a "$GITHUB_OUTPUT"
+
       - name: Write signing key
         env:
           AKMOD_KEY: ${{ secrets.AKMOD_SIGNING_KEY }}
@@ -40,30 +87,138 @@ jobs:
           printf '%s\n' "$AKMOD_KEY" > "$RUNNER_TEMP/akmod_key"
 
       - name: Build image
+        id: build
+        env:
+          TARGET: ${{ steps.base.outputs.target }}
+          CURRENT: ${{ steps.fedora.outputs.current }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          podman build \
-            --secret "id=akmod_key,src=${RUNNER_TEMP}/akmod_key" \
-            --build-arg "FEDORA_VERSION=${FEDORA_VERSION}" \
-            -t "${IMAGE}:latest" \
-            -f Containerfile .
+          build() {
+            podman build \
+              --secret "id=akmod_key,src=${RUNNER_TEMP}/akmod_key" \
+              --build-arg "FEDORA_VERSION=$1" \
+              --build-arg "FIRN_VERSION=${VERSION}" \
+              --label "org.opencontainers.image.version=${VERSION}" \
+              --label "org.opencontainers.image.title=Firn" \
+              -t "${IMAGE}:build" \
+              -f Containerfile .
+          }
+          if build "$TARGET"; then
+            printf 'fedora=%s\nfell_back=false\n' "$TARGET" >> "$GITHUB_OUTPUT"
+          elif [ "$TARGET" != "$CURRENT" ]; then
+            echo "::warning::Build on Fedora ${TARGET} failed. Falling back to Fedora ${CURRENT}; ${TARGET} is retried next run."
+            podman system prune -af || true
+            build "$CURRENT"
+            printf 'fedora=%s\nfell_back=true\n' "$CURRENT" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
 
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/akmod_key"
 
+      - name: List packages
+        run: |
+          podman run --rm --entrypoint /usr/bin/rpm "${IMAGE}:build" -qa \
+            --qf '%{NAME}.%{ARCH}\t%{EPOCH}:%{VERSION}-%{RELEASE}\n' \
+            | sed 's/\t(none):/\t/' | LC_ALL=C sort > packages.txt
+          wc -l packages.txt
+
+      - name: Decide whether anything changed
+        id: changed
+        run: |
+          prev=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+          mkdir -p prev
+          if [ -n "$prev" ]; then
+            gh release download "$prev" -p packages.txt -p build-info.json -D prev || true
+            echo "prev_fedora=$(python3 -c 'import json;print(json.load(open("prev/build-info.json"))["fedora"])' 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+          fi
+          reason=""
+          if [ "${{ inputs.publish }}" = "true" ]; then reason="manual publish"
+          elif [ -z "$prev" ] || [ ! -s prev/packages.txt ]; then reason="first release"
+          elif ! cmp -s prev/packages.txt packages.txt; then reason="packages changed"
+          elif ! git rev-parse -q --verify "refs/tags/$prev" >/dev/null; then reason="previous tag missing"
+          elif ! git diff --quiet "$prev" HEAD -- Containerfile build_files system_files packages.txt secureboot; then reason="repo changed"
+          fi
+          if [ -n "$reason" ]; then
+            echo "Publishing: $reason"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing changed since $prev, skipping publish"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write release notes
+        if: steps.changed.outputs.publish == 'true' && github.event_name != 'pull_request'
+        run: |
+          prev=${{ steps.changed.outputs.prev }}
+          if [ -n "$prev" ] && git rev-parse -q --verify "refs/tags/$prev" >/dev/null; then
+            git log --no-merges --format='%s' "$prev..HEAD" | sed 's/ *\[skip ci\]//' > commits.txt
+          else
+            : > commits.txt
+          fi
+          old=()
+          [ -s prev/packages.txt ] && old=(--old prev/packages.txt)
+          python3 scripts/ci/release_notes.py \
+            --version "${{ steps.version.outputs.version }}" \
+            --fedora "${{ steps.build.outputs.fedora }}" \
+            --prev-version "$prev" \
+            --prev-fedora "${{ steps.changed.outputs.prev_fedora }}" \
+            "${old[@]}" --new packages.txt \
+            --watchlist ci/release-watchlist.txt \
+            --commits commits.txt \
+            --fell-back "${{ steps.build.outputs.fell_back }}" \
+            --held "${{ steps.fedora.outputs.candidate }}" \
+            --hold-until "${{ steps.fedora.outputs.hold_until }}" > notes.md
+          printf '{"version":"%s","fedora":"%s","commit":"%s"}\n' \
+            "${{ steps.version.outputs.version }}" "${{ steps.build.outputs.fedora }}" "$GITHUB_SHA" > build-info.json
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
+        if: steps.changed.outputs.publish == 'true' && github.event_name != 'pull_request'
         run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Push image
+      - name: Push image and publish release
+        if: steps.changed.outputs.publish == 'true' && github.event_name != 'pull_request'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          FEDORA: ${{ steps.build.outputs.fedora }}
+        run: |
+          podman tag "${IMAGE}:build" "${IMAGE}:latest" "${IMAGE}:${VERSION}"
+          podman push "${IMAGE}:${VERSION}"
+          podman push "${IMAGE}:latest"
+          gh release create "$VERSION" --target "$GITHUB_SHA" \
+            --title "Firn ${VERSION} (Fedora ${FEDORA})" \
+            --notes-file notes.md packages.txt build-info.json
+
+      - name: Finish a Fedora switch
+        if: >-
+          steps.changed.outputs.publish == 'true' && github.event_name != 'pull_request' &&
+          steps.build.outputs.fedora != steps.fedora.outputs.current
+        run: python3 scripts/ci/fedora_target.py promote
+
+      - name: Save Fedora hold state
         if: github.event_name != 'pull_request'
         run: |
-          podman tag "${IMAGE}:latest" "${IMAGE}:$(date -u +%Y%m%d)"
-          podman push "${IMAGE}:latest"
-          podman push "${IMAGE}:$(date -u +%Y%m%d)"
+          if git diff --quiet -- ci/fedora-hold.json; then
+            echo "Hold state unchanged"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci/fedora-hold.json
+          msg=$(python3 - <<'PY'
+          import json
+          s = json.load(open("ci/fedora-hold.json"))
+          print(f"Fedora hold: current {s['current']}, candidate {s['candidate']} [skip ci]")
+          PY
+          )
+          git commit -m "$msg"
+          git push origin "HEAD:${GITHUB_REF_NAME}" || echo "::warning::Could not save the hold state; it will be recorded next run"
 
       - name: Prune old image versions
-        if: github.event_name != 'pull_request'
+        if: steps.changed.outputs.publish == 'true' && github.event_name != 'pull_request'
         continue-on-error: true
         uses: actions/delete-package-versions@v5
         with:

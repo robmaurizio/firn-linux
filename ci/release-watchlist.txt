@@ -1,0 +1,7 @@
+# Packages that get their own line at the top of each release note.
+# One RPM name per line. Comments and blank lines are ignored.
+kernel
+plasma-workspace
+qt6-qtbase
+mesa-dri-drivers
+systemd
