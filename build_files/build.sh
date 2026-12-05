@@ -163,6 +163,27 @@ if command -v gtk-update-icon-cache >/dev/null; then
 fi
 
 # ---------------------------------------------------------------------------
+# 7b. Kaze Next icon theme (vendored tarball; swap the file to update)
+#     The tarball stores owner-only permissions, so fix ownership and modes
+#     or nobody but root could read the icons.
+# ---------------------------------------------------------------------------
+KAZE_TARBALL=""
+for f in "${CTX}"/build_files/vendor/Kaze-Next-*-theme.tar.gz; do KAZE_TARBALL=$f; done
+[ -f "$KAZE_TARBALL" ] || { echo "ERROR: Kaze Next tarball not found in build_files/vendor" >&2; exit 1; }
+echo "Installing $(basename "$KAZE_TARBALL")"
+rm -rf /usr/share/icons/Kaze-Next
+tar -xzf "$KAZE_TARBALL" -C /usr/share/icons --no-same-owner
+[ -s /usr/share/icons/Kaze-Next/index.theme ] || { echo "ERROR: Kaze-Next/index.theme missing after extract" >&2; exit 1; }
+chown -R -h root:root /usr/share/icons/Kaze-Next
+find /usr/share/icons/Kaze-Next -type d -exec chmod 755 {} +
+find /usr/share/icons/Kaze-Next -type f -exec chmod 644 {} +
+BROKEN=$(find /usr/share/icons/Kaze-Next -xtype l | head -n 5)
+[ -z "$BROKEN" ] || echo "WARNING: broken icon symlinks, e.g.: ${BROKEN}"
+if command -v gtk-update-icon-cache >/dev/null; then
+  gtk-update-icon-cache -f /usr/share/icons/Kaze-Next || true
+fi
+
+# ---------------------------------------------------------------------------
 # 8. Services
 # ---------------------------------------------------------------------------
 systemctl --global enable syncthing.service
