@@ -15,7 +15,7 @@ on:
       - ".directory"
       - "branding/**"
   schedule:
-    - cron: "17 11 * * *" # Wed and Sat, 05:17 in Minneapolis (06:17 in summer)
+    - cron: "17 11 * * *" # Daily, 05:17 in Minneapolis (06:17 in summer)
   workflow_dispatch:
     inputs:
       publish:
