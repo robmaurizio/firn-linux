@@ -31,7 +31,7 @@ distrobox and dotfiles, so the image stays small and updates stay atomic.
 | **Base** | `quay.io/fedora/fedora-kinoite`, unmodified apart from what's listed here |
 | **Host packages** | CLI tools, distrobox, Syncthing, WireGuard tools, ddcutil, espanso and the pieces Claude Code and Cowork need for their sandbox and local VM. The full list is in [`packages.txt`](packages.txt) |
 | **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights, and DDC/CI so Plasma can dim external monitors |
-| **Look** | [Reif](https://github.com/robmaurizio/reif) icon theme, four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
+| **Look** | Four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
 | **Identity** | Shows up as `Firn 26.12.05 (Fedora 45)` in About This System and the boot menu. `ID` and `VERSION_ID` stay Fedora's, so toolbox, distrobox and Flatpak behave normally |
 | **`firn-news`** | Prints the release notes for every build newer than the one you're running |
 
@@ -74,8 +74,8 @@ systemctl reboot
 
 Then, once:
 
-- Run `scripts/post-install.sh` as your user to add Flathub, install the apps, start the user services and give Flatpak OBS the Reif tray icons
-- Pick **Reif** under System Settings › Colors & Themes › Icons, a **Firn** scheme under Colors, and **Firn · Nadelstreu** under both Wallpaper and Login Screen
+- Run `scripts/post-install.sh` as your user to add Flathub, install the apps, start the user services
+- Pick a **Firn** scheme under System Settings › Colors & Themes › Colors, and **Firn · Nadelstreu** under both Wallpaper and Login Screen
 - Run `firn-news` any time to see what changed before you update
 
 Quick checks after the first boot:
@@ -119,8 +119,7 @@ If you keep your image private, the machine needs a classic token with only
 | Path | What it does |
 | --- | --- |
 | `Containerfile` | Starts from Kinoite and runs the build script |
-| `build_files/build.sh` | Repos, packages, espanso capability, signed kernel module, fonts, branding, icons |
-| `build_files/vendor/` | The Reif icon theme, vendored as a built tarball |
+| `build_files/build.sh` | Repos, packages, espanso capability, signed kernel module, fonts, branding |
 | `packages.txt` | Host RPMs, one per line. Comments go on their own line |
 | `flatpaks.txt` | Flathub apps for `post-install.sh` |
 | `system_files/` | Copied into `/`: udev rules, module config, fonts, color schemes, wallpaper, `firn-news` |
@@ -153,9 +152,6 @@ licensed under the [Apache License 2.0](LICENSE). Some files carry their own ter
 
 - **Fonts** in `system_files/usr/share/fonts/` are under the SIL Open Font
   License. See the `OFL.txt` next to each family
-- **Reif icon theme** (`build_files/vendor/`) is a modified version of
-  [Kaze](https://github.com/2O48/Kaze), licensed under the GNU GPL v3.0 like
-  Kaze itself. Its source is at [robmaurizio/reif](https://github.com/robmaurizio/reif)
 - **The Firn name and branding** (the edelweiss mark, `branding/`, the Firn
   icons and wallpaper) aren't covered by the Apache License. All rights
   reserved. Apache-2.0 grants no trademark rights, so forks need their own name and look

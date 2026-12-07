@@ -143,30 +143,6 @@ if command -v gtk-update-icon-cache >/dev/null; then
 fi
 
 # ---------------------------------------------------------------------------
-# 6b. Reif icon theme (vendored tarball; swap the file to update)
-#     GPL-3.0, derived from Kaze. Source: https://github.com/robmaurizio/reif
-#     Normalize ownership and modes in case a tarball stores owner-only
-#     permissions, or nobody but root could read the icons.
-# ---------------------------------------------------------------------------
-REIF_TARBALL=""
-for f in "${CTX}"/build_files/vendor/Reif-*-theme.tar.gz; do REIF_TARBALL=$f; done
-[ -f "$REIF_TARBALL" ] || { echo "ERROR: Reif tarball not found in build_files/vendor" >&2; exit 1; }
-echo "Installing $(basename "$REIF_TARBALL")"
-rm -rf /usr/share/icons/Reif
-tar -xzf "$REIF_TARBALL" -C /usr/share/icons --no-same-owner
-for f in index.theme LICENSE AUTHORS; do
-  [ -s "/usr/share/icons/Reif/$f" ] || { echo "ERROR: Reif/$f missing after extract" >&2; exit 1; }
-done
-chown -R -h root:root /usr/share/icons/Reif
-find /usr/share/icons/Reif -type d -exec chmod 755 {} +
-find /usr/share/icons/Reif -type f -exec chmod 644 {} +
-BROKEN=$(find /usr/share/icons/Reif -xtype l | head -n 5)
-[ -z "$BROKEN" ] || echo "WARNING: broken icon symlinks, e.g.: ${BROKEN}"
-if command -v gtk-update-icon-cache >/dev/null; then
-  gtk-update-icon-cache -f /usr/share/icons/Reif || true
-fi
-
-# ---------------------------------------------------------------------------
 # 7. Services
 # ---------------------------------------------------------------------------
 systemctl --global enable syncthing.service
