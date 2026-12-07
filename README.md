@@ -1,155 +1,168 @@
+<div align="center">
+
+<img src="system_files/usr/share/icons/hicolor/scalable/apps/firn.svg" width="120" alt="Firn logo: a white edelweiss on a forest green circle">
+
 # Firn
 
-A private, twice weekly Fedora Kinoite image: stock Kinoite plus a short list of
-host packages, a signed `v4l2loopback` module, and the udev rules for Solaar,
-Vial and Litra. Everything else lives in Flatpaks, a distrobox, and your dotfiles.
+**Solid ground, quietly ready.**
 
-Nothing in this repo has been test-built yet. The first CI run is the real test,
-so expect to fix a package name or two (see "Likely first-run failures").
+[![Build](https://github.com/robmaurizio/firn-linux/actions/workflows/build.yml/badge.svg)](https://github.com/robmaurizio/firn-linux/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/robmaurizio/firn-linux?label=release&color=22372C)](https://github.com/robmaurizio/firn-linux/releases)
+[![Fedora Kinoite](https://img.shields.io/badge/base-Fedora%20Kinoite-22372C)](https://fedoraproject.org/atomic-desktops/kinoite/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-22372C)](LICENSE)
 
-## Layout
+</div>
+
+> **Firn** *(German)*: snow that has lasted through a season and packed down on
+> its way to becoming glacier ice. Older than fresh snow, not yet ice. Settled.
+
+Firn is a personal [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/)
+image for a KDE Plasma workstation. It's stock Kinoite with a short list of
+host packages, a few udev rules, a signed kernel module and its own look,
+built twice a week by GitHub Actions. Everything else lives in Flatpaks,
+distrobox and dotfiles, so the image stays small and updates stay atomic.
+
+![The Firn Nadelstreu wallpaper](system_files/usr/share/wallpapers/Firn/contents/images/3440x1440.png)
+
+## What's in the image
+
+| | |
+| --- | --- |
+| **Base** | `quay.io/fedora/fedora-kinoite`, unmodified apart from what's listed here |
+| **Host packages** | CLI tools, distrobox, Syncthing, WireGuard tools, ddcutil, espanso and the pieces Claude Code and Cowork need for their sandbox and local VM. The full list is in [`packages.txt`](packages.txt) |
+| **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights, and DDC/CI so Plasma can dim external monitors |
+| **Look** | [Reif](https://github.com/robmaurizio/reif) icon theme, the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
+| **Identity** | Shows up as `Firn 26.12.05 (Fedora 45)` in About This System and the boot menu. `ID` and `VERSION_ID` stay Fedora's, so toolbox, distrobox and Flatpak behave normally |
+| **`firn-news`** | Prints the release notes for every build newer than the one you're running |
+
+Apps come from Flathub: [`flatpaks.txt`](flatpaks.txt) is the list
+`scripts/post-install.sh` installs.
+
+## Releases
+
+Firn builds on **Wednesday and Saturday mornings** (Minneapolis time), on every
+push to `main`, and on demand. A build only publishes when something actually
+changed, either a package version or the repo itself, so quiet weeks don't make
+empty releases.
+
+- **Versions** are dates: `YY.MM.DD`, with `.1`, `.2` for extra builds on the same day
+- **Release notes** list the commits, the version changes for key packages
+  (kernel, Plasma, Qt, Mesa, systemd) and the full package diff
+- **New Fedora releases** wait 28 days after Kinoite marks them stable. Then
+  Firn switches over automatically. If the first build on the new release
+  fails, that run falls back to the current release and tries again next time
+
+## Using it
+
+Firn is built for one person's hardware and habits, and it's shared as-is.
+Feel free to try it, but forking it is probably the better way to use it (see below).
+
+From any Fedora Atomic desktop:
+
+```bash
+rpm-ostree rebase ostree-unverified-registry:ghcr.io/robmaurizio/firn-linux:latest
+systemctl reboot
+```
+
+If Secure Boot is on, enroll the module signing key so the kernel accepts
+`v4l2loopback`, then reboot and follow the blue MOK screen:
+
+```bash
+sudo mokutil --import /etc/pki/akmods/certs/public_key.der
+systemctl reboot
+```
+
+Then, once:
+
+- Run `scripts/post-install.sh` as your user to add Flathub, install the apps, start the user services and give Flatpak OBS the Reif tray icons
+- Pick **Reif** under System Settings › Colors & Themes › Icons, and **Firn · Nadelstreu** under both Wallpaper and Login Screen
+- Run `firn-news` any time to see what changed before you update
+
+Quick checks after the first boot:
+
+```bash
+modinfo -F signer v4l2loopback            # module is present and signed
+ls -l /dev/video10                         # OBS virtual camera node
+getcap "$(command -v espanso-wayland)"     # cap_dac_override=p
+ddcutil detect                             # external monitors answer DDC/CI
+```
+
+## Fork it
+
+Most of what makes Firn useful is the plumbing: the build script, the
+twice-weekly schedule, the publish-only-on-change check, the Fedora hold and
+the release notes. To make your own:
+
+1. **Fork the repo** and edit `packages.txt`, `flatpaks.txt`, `system_files/`
+   and the branding. Rename it so the image name follows.
+2. **Make a module signing key** (on your machine, never in git):
+
+   ```bash
+   mkdir -p keys
+   podman run --rm -v "$PWD/keys:/out:Z" quay.io/fedora/fedora:45 bash -c \
+     'dnf5 install -y akmods openssl && kmodgenca -a && \
+      cp /etc/pki/akmods/private/private_key.priv /etc/pki/akmods/certs/public_key.der /out/'
+   cp keys/public_key.der secureboot/public_key.der
+   gh secret set AKMOD_SIGNING_KEY < keys/private_key.priv
+   ```
+
+   Keep `keys/private_key.priv` somewhere safe and offline. `keys/` is git-ignored.
+3. **Run the workflow** from the Actions tab. A $0 budget for Actions and
+   Packages in your GitHub billing settings guarantees it never costs anything.
+
+If you keep your image private, the machine needs a classic token with only
+`read:packages` (GHCR doesn't take fine-grained tokens), saved with
+`sudo podman login --authfile /etc/ostree/auth.json ghcr.io` before rebasing.
+
+### Repo layout
 
 | Path | What it does |
 | --- | --- |
-| `Containerfile` | Starts from `quay.io/fedora/fedora-kinoite` and runs the build script |
-| `build_files/build.sh` | Repos, packages, espanso capability, 1Password, signed kernel module |
-| `packages.txt` | Plain RPM list (comments allowed) |
-| `flatpaks.txt` | Flatpak apps, installed per user by `scripts/post-install.sh` |
-| `system_files/` | Copied into `/` in the image (udev rules, module config) |
-| `secureboot/public_key.der` | Public half of your module signing key |
-| `.github/workflows/build.yml` | Daily build, pushes to `ghcr.io` |
+| `Containerfile` | Starts from Kinoite and runs the build script |
+| `build_files/build.sh` | Repos, packages, espanso capability, signed kernel module, fonts, branding, icons |
+| `build_files/vendor/` | The Reif icon theme, vendored as a built tarball |
+| `packages.txt` | Host RPMs, one per line. Comments go on their own line |
+| `flatpaks.txt` | Flathub apps for `post-install.sh` |
+| `system_files/` | Copied into `/`: udev rules, module config, fonts, wallpaper, `firn-news` |
+| `secureboot/public_key.der` | Public half of the module signing key |
+| `ci/` | Fedora hold state and the release-note watchlist |
+| `scripts/ci/` | Version, Fedora hold and release-note scripts used by the workflow |
+| `branding/` | Source SVGs for the Firn mark |
 
-## One-time setup
-
-### 1. Make a module signing key (on your machine, not in git)
-
-```bash
-mkdir -p keys
-podman run --rm -v "$PWD/keys:/out:Z" quay.io/fedora/fedora:45 bash -c \
-  'dnf5 install -y akmods openssl && kmodgenca -a && \
-   cp /etc/pki/akmods/private/private_key.priv /etc/pki/akmods/certs/public_key.der /out/'
-cp keys/public_key.der secureboot/public_key.der
-```
-
-Store `keys/private_key.priv` in 1Password. `keys/` is git-ignored.
-
-### 2. Create the private repo and add the secret
-
-```bash
-gh repo create firn-linux --private --source=. --push
-gh secret set AKMOD_SIGNING_KEY < keys/private_key.priv
-```
-
-Then in GitHub billing settings, set a $0 budget for Actions and Packages so
-nothing can ever charge you. Run the workflow once from the Actions tab.
-
-### 3. Make a token for the machine to pull the private image
-
-Create a classic personal access token with only `read:packages`. GHCR does not
-support fine-grained tokens. Keep it in 1Password.
-
-## Install on the machine
-
-1. Install stock Fedora Kinoite (btrfs, LUKS) and boot it.
-2. Authenticate to GHCR for rpm-ostree:
-
-   ```bash
-   sudo podman login --authfile /etc/ostree/auth.json ghcr.io
-   ```
-
-3. Rebase onto your image (replace the owner and name):
-
-   ```bash
-   rpm-ostree rebase ostree-unverified-registry:ghcr.io/OWNER/firn-linux:latest
-   systemctl reboot
-   ```
-
-4. Enroll the signing key so Secure Boot accepts the module, then reboot and
-   follow the blue MOK screen:
-
-   ```bash
-   sudo mokutil --import /etc/pki/akmods/certs/public_key.der
-   systemctl reboot
-   ```
-
-5. Run `scripts/post-install.sh` as your user, then restore dotfiles.
-
-Image signing (cosign) is left out on purpose: it is a private image pulled over
-authenticated TLS to one machine. Add it later if you want.
-
-## Not in the image, by design
-
-- **NinjaOne agent:** get the Linux installer from your console and install it
-  by hand. Do not commit the installer or its org-specific filename.
-- **Dev toolchain** (cmake, cargo, Qt and KF6 `-dev` packages): put these in a
-  distrobox.
-- **Claude Desktop:** keep installing it rootlessly under `~/.local`.
-- **zsh, Ghostty, Klassy:** dropped for now.
-
-## Checks after first boot
-
-```bash
-modinfo v4l2loopback | grep -E 'signer|filename'   # signed module present
-ls -l /dev/video10                                  # OBS virtual camera node
-getcap "$(command -v espanso-wayland)"              # cap_dac_override=p
-ls -l /opt/1Password/1password                      # symlink resolves
-udevadm test /sys/class/hidraw/hidraw0 2>&1 | grep -i uaccess
-```
-
-Then plug in the MX Master (Bolt/Bluetooth), Vial keyboard and Litra and confirm
-each works, and confirm 3440x1440 at 100Hz in Display settings.
-
-## Likely first-run failures
-
-- **A package name that does not exist** in `packages.txt` (candidates:
-  `solaar-udev`, `plasma-nm-openvpn`, `plasma-nm-openconnect`, `rsms-inter-fonts`).
-  Fix the name and re-run.
-- **1Password `%post` errors.** This RPM has broken ostree installs twice in 2026.
-  Pin a known-good version or switch to the Flatpak until it is fixed upstream.
-- **espanso COPR has no build for your Fedora version.** Check
-  `copr.fedorainfracloud.org/coprs/eclipseo/espanso`, or use the Terra repo.
-- **`kernel-devel-<ver>` not found.** The base image kernel can briefly be newer
-  than what the mirrors carry. Re-run the build later.
-- **Unsigned module error.** Check that the secret holds the full PEM block and
-  that `secureboot/public_key.der` came from the same key pair.
-- **Litra does not respond.** Adjust the product IDs in
-  `system_files/usr/lib/udev/rules.d/70-litra.rules` and install whatever
-  tool you use to drive it.
-
-## Firn
-
-The image calls itself **Firn** (*Solid ground, quietly ready.*). Versions are
-`YY.MM.DD` in Minneapolis time, with `.1`, `.2` for a second build the same day,
-and show up as `Firn 26.12.05 (Fedora 45)` in About This System and the boot menu.
-`ID` and `VERSION_ID` in os-release stay Fedora's on purpose.
-
-| Path | What it does |
-| --- | --- |
-| `branding/` | Source SVGs from the maurizio.ooo brand book (not shipped as-is) |
-| `system_files/usr/share/fonts/` | Jost and Inter Tight (OFL), committed so builds don't download them |
-| `system_files/usr/share/wallpapers/Firn/` | Nadelstreu wallpaper, one gold tuft per the brand book |
-| `system_files/usr/bin/firn-news` | Release notes newer than the booted version |
-| `ci/fedora-hold.json` | Fedora hold state, updated by CI |
-| `ci/release-watchlist.txt` | Packages that get a line at the top of each release note |
-| `scripts/ci/` | Version, hold and release-note scripts used by the workflow |
-
-**Builds.** Wednesday and Saturday mornings, on push, or by hand. A build only
-publishes (image tags `latest` and the version, plus a GitHub release) when the
-package list or the image-relevant files changed since the last release.
-
-**Fedora hold.** When a new Fedora release is listed as stable for Kinoite, CI
-records the date and keeps building the current release for 28 days, then
-switches by itself. If the first build on the new release fails, the same run
-falls back to the current release and tries again next time.
-
-**After a rebase onto a Firn build (once):**
-
-- `gh auth login`, then `firn-news` shows what's new before you update
-- System Settings → Wallpaper: pick *Firn · Nadelstreu*
-- System Settings → Login Screen: pick the same wallpaper for the login screen
-
-Test the scripts without CI:
+The CI scripts can be tested without CI:
 
 ```bash
 python3 scripts/ci/fedora_target.py decide --state /tmp/hold.json --today 2027-05-20
 ```
+
+### When a build fails
+
+- **Unknown package name** in `packages.txt`: fix the name and push. Inline
+  comments aren't supported, so keep comments on their own line
+- **`kernel-devel-<version>` not found**: the base image's kernel briefly got
+  ahead of the mirrors. Re-run later
+- **Unsigned module**: the secret must hold the full PEM block, and
+  `secureboot/public_key.der` must come from the same key pair
+- **espanso has no build for a new Fedora**: check the
+  [COPR](https://copr.fedorainfracloud.org/coprs/eclipseo/espanso/) or use the Terra repo
+
+## License
+
+The build code in this repo (Containerfile, scripts, workflows, configs) is
+licensed under the [Apache License 2.0](LICENSE). Some files carry their own terms:
+
+- **Fonts** in `system_files/usr/share/fonts/` are under the SIL Open Font
+  License. See the `OFL.txt` next to each family
+- **Reif icon theme** (`build_files/vendor/`) is a modified version of
+  [Kaze](https://github.com/2O48/Kaze), licensed under the GNU GPL v3.0 like
+  Kaze itself. Its source is at [robmaurizio/reif](https://github.com/robmaurizio/reif)
+- **The Firn name and branding** (the edelweiss mark, `branding/`, the Firn
+  icons and wallpaper) aren't covered by the Apache License. All rights
+  reserved. Apache-2.0 grants no trademark rights, so forks need their own name and look
+
+<div align="center">
+<br>
+<img src="system_files/usr/share/icons/hicolor/scalable/apps/firn-small.svg" width="28" alt="">
+<br>
+<sub>Part of <b>maurizio.ooo</b></sub>
+</div>

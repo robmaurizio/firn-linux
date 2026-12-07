@@ -20,4 +20,5 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 
 RUN if command -v bootc >/dev/null 2>&1; then bootc container lint; fi
 
-LABEL org.opencontainers.image.source="https://github.com/robmaurizio/firn-linux"
+LABEL org.opencontainers.image.source="https://github.com/robmaurizio/firn-linux" \
+      org.opencontainers.image.licenses="Apache-2.0"

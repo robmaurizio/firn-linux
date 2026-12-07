@@ -36,11 +36,16 @@ rsms-inter-fonts
 
 # Hardware
 android-tools
+# ddcutil: DDC/CI monitor brightness in Plasma (ships the i2c udev rule)
+ddcutil
 fuse-libs
 solaar-udev
 
 # Printing (try driverless IPP first; brlaser is the fallback)
 cups-pdf
+
+# Networking (WireGuard itself is in the stock kernel and NetworkManager)
+wireguard-tools
 
 # Services
 syncthing

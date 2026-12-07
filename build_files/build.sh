@@ -20,18 +20,6 @@ dnf5 install -y dnf5-plugins \
 # espanso (unofficial COPR; also packaged in Terra if this one lags)
 dnf5 -y copr enable eclipseo/espanso
 
-# 1Password official repo
-rpm --import https://downloads.1password.com/linux/keys/1password.asc
-cat >/etc/yum.repos.d/1password.repo <<'EOF'
-[1password]
-name=1Password Stable Channel
-baseurl=https://downloads.1password.com/linux/rpm/stable/$basearch
-enabled=1
-gpgcheck=1
-repo_gpgcheck=1
-gpgkey=https://downloads.1password.com/linux/keys/1password.asc
-EOF
-
 # ---------------------------------------------------------------------------
 # 2. Plain package list
 # ---------------------------------------------------------------------------
@@ -47,29 +35,7 @@ setcap "cap_dac_override+p" "$ESPANSO_BIN"
 dnf5 -y copr disable eclipseo/espanso
 
 # ---------------------------------------------------------------------------
-# 4. 1Password (best effort: this RPM has broken ostree installs before)
-#    If this step fails after a 1Password update, pin the version in the
-#    dnf5 line below, or fall back to the Flatpak/distrobox until it is fixed.
-# ---------------------------------------------------------------------------
-# Fixed GIDs so file ownership survives image updates.
-groupadd -f -g 1500 onepassword
-groupadd -f -g 1600 onepassword-cli
-# On ostree systems /opt -> /var/opt and /usr/local -> /var/usrlocal; make sure
-# the targets exist so the package scriptlets don't trip over dangling links.
-mkdir -p /var/opt /var/usrlocal/bin
-
-dnf5 install -y 1password 1password-cli
-
-# /var does not ship in the image, so relocate the app under /usr and
-# recreate the /opt link at boot.
-if [ -d /var/opt/1Password ]; then
-    mv /var/opt/1Password /usr/lib/1Password
-fi
-printf 'L /opt/1Password - - - - /usr/lib/1Password\n' >/usr/lib/tmpfiles.d/onepassword.conf
-printf 'g onepassword 1500\ng onepassword-cli 1600\n' >/usr/lib/sysusers.d/onepassword.conf
-
-# ---------------------------------------------------------------------------
-# 5. v4l2loopback kernel module, signed with YOUR key (OBS virtual camera)
+# 4. v4l2loopback kernel module, signed with YOUR key (OBS virtual camera)
 # ---------------------------------------------------------------------------
 [ -s /run/secrets/akmod_key ] || { echo "ERROR: akmod_key secret missing" >&2; exit 1; }
 [ -s "${CTX}/secureboot/public_key.der" ] || { echo "ERROR: secureboot/public_key.der missing" >&2; exit 1; }
@@ -106,7 +72,7 @@ rm -f /etc/pki/akmods/private/private_key.priv
 dnf5 remove -y akmod-v4l2loopback akmods "kernel-devel-${KVER}"
 
 # ---------------------------------------------------------------------------
-# 6. JetBrainsMono Nerd Font
+# 5. JetBrainsMono Nerd Font
 # ---------------------------------------------------------------------------
 # Pinned: bump NERD_FONTS_VERSION and NERD_FONTS_SHA256 together.
 # Get the new checksum with:
@@ -125,7 +91,7 @@ fc-cache -f "$FONT_DIR"
 
 
 # ---------------------------------------------------------------------------
-# 7. Firn: name, version, logo, brand fonts
+# 6. Firn: name, version, logo, brand fonts
 #    Only NAME, VERSION, PRETTY_NAME, VARIANT and LOGO change, plus the standard
 #    IMAGE_ID/IMAGE_VERSION fields. ID and VERSION_ID stay Fedora's so
 #    toolbox, distrobox, Flatpak and scripts keep working.
@@ -175,33 +141,36 @@ if command -v gtk-update-icon-cache >/dev/null; then
 fi
 
 # ---------------------------------------------------------------------------
-# 7b. Kaze Next icon theme (vendored tarball; swap the file to update)
-#     The tarball stores owner-only permissions, so fix ownership and modes
-#     or nobody but root could read the icons.
+# 6b. Reif icon theme (vendored tarball; swap the file to update)
+#     GPL-3.0, derived from Kaze. Source: https://github.com/robmaurizio/reif
+#     Normalize ownership and modes in case a tarball stores owner-only
+#     permissions, or nobody but root could read the icons.
 # ---------------------------------------------------------------------------
-KAZE_TARBALL=""
-for f in "${CTX}"/build_files/vendor/Kaze-Next-*-theme.tar.gz; do KAZE_TARBALL=$f; done
-[ -f "$KAZE_TARBALL" ] || { echo "ERROR: Kaze Next tarball not found in build_files/vendor" >&2; exit 1; }
-echo "Installing $(basename "$KAZE_TARBALL")"
-rm -rf /usr/share/icons/Kaze-Next
-tar -xzf "$KAZE_TARBALL" -C /usr/share/icons --no-same-owner
-[ -s /usr/share/icons/Kaze-Next/index.theme ] || { echo "ERROR: Kaze-Next/index.theme missing after extract" >&2; exit 1; }
-chown -R -h root:root /usr/share/icons/Kaze-Next
-find /usr/share/icons/Kaze-Next -type d -exec chmod 755 {} +
-find /usr/share/icons/Kaze-Next -type f -exec chmod 644 {} +
-BROKEN=$(find /usr/share/icons/Kaze-Next -xtype l | head -n 5)
+REIF_TARBALL=""
+for f in "${CTX}"/build_files/vendor/Reif-*-theme.tar.gz; do REIF_TARBALL=$f; done
+[ -f "$REIF_TARBALL" ] || { echo "ERROR: Reif tarball not found in build_files/vendor" >&2; exit 1; }
+echo "Installing $(basename "$REIF_TARBALL")"
+rm -rf /usr/share/icons/Reif
+tar -xzf "$REIF_TARBALL" -C /usr/share/icons --no-same-owner
+for f in index.theme LICENSE AUTHORS; do
+  [ -s "/usr/share/icons/Reif/$f" ] || { echo "ERROR: Reif/$f missing after extract" >&2; exit 1; }
+done
+chown -R -h root:root /usr/share/icons/Reif
+find /usr/share/icons/Reif -type d -exec chmod 755 {} +
+find /usr/share/icons/Reif -type f -exec chmod 644 {} +
+BROKEN=$(find /usr/share/icons/Reif -xtype l | head -n 5)
 [ -z "$BROKEN" ] || echo "WARNING: broken icon symlinks, e.g.: ${BROKEN}"
 if command -v gtk-update-icon-cache >/dev/null; then
-  gtk-update-icon-cache -f /usr/share/icons/Kaze-Next || true
+  gtk-update-icon-cache -f /usr/share/icons/Reif || true
 fi
 
 # ---------------------------------------------------------------------------
-# 8. Services
+# 7. Services
 # ---------------------------------------------------------------------------
 systemctl --global enable syncthing.service
 
 # ---------------------------------------------------------------------------
-# 9. Cleanup
+# 8. Cleanup
 # ---------------------------------------------------------------------------
 dnf5 clean all
 rm -rf /var/cache/* /var/log/* /var/tmp/* /var/usrlocal /var/lib/dnf /tmp/*
