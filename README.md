@@ -13,13 +13,10 @@
 
 </div>
 
-> **Firn** *(German)*: snow that has lasted through a season and packed down on
-> its way to becoming glacier ice. Older than fresh snow, not yet ice. Settled.
-
 Firn is a personal [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/)
 image for a KDE Plasma workstation. It's stock Kinoite with a short list of
 host packages, a few udev rules, a signed kernel module and its own look,
-built twice a week by GitHub Actions. Everything else lives in Flatpaks,
+built daily by GitHub Actions. Everything else lives in Flatpaks,
 distrobox and dotfiles, so the image stays small and updates stay atomic.
 
 ![The Firn Nadelstreu wallpaper](system_files/usr/share/wallpapers/Firn/contents/images/3440x1440.png)
@@ -40,7 +37,7 @@ Apps come from Flathub: [`flatpaks.txt`](flatpaks.txt) is the list
 
 ## Releases
 
-Firn builds on **Wednesday and Saturday mornings** (Minneapolis time), on every
+Firn builds **every morning** (Minneapolis time), on every
 push to `main`, and on demand. A build only publishes when something actually
 changed, either a package version or the repo itself, so quiet weeks don't make
 empty releases.
@@ -90,7 +87,7 @@ ddcutil detect                             # external monitors answer DDC/CI
 ## Fork it
 
 Most of what makes Firn useful is the plumbing: the build script, the
-twice-weekly schedule, the publish-only-on-change check, the Fedora hold and
+daily schedule, the publish-only-on-change check, the Fedora hold and
 the release notes. To make your own:
 
 1. **Fork the repo** and edit `packages.txt`, `flatpaks.txt`, `system_files/`
