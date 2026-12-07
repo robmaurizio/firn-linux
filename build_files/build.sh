@@ -129,7 +129,9 @@ UseOSReleaseVersion=true
 EOF
 
 for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
-         /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json; do
+         /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json \
+         /usr/share/color-schemes/FirnEdelweiss.colors /usr/share/color-schemes/FirnEdelweissSchlicht.colors \
+         /usr/share/color-schemes/FirnTanne.colors /usr/share/color-schemes/FirnTanneSchlicht.colors; do
   [ -s "$f" ] || { echo "ERROR: missing $f (system_files not copied?)" >&2; exit 1; }
 done
 fc-cache -f /usr/share/fonts/jost /usr/share/fonts/inter-tight

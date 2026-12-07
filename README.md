@@ -31,7 +31,7 @@ distrobox and dotfiles, so the image stays small and updates stay atomic.
 | **Base** | `quay.io/fedora/fedora-kinoite`, unmodified apart from what's listed here |
 | **Host packages** | CLI tools, distrobox, Syncthing, WireGuard tools, ddcutil, espanso and the pieces Claude Code and Cowork need for their sandbox and local VM. The full list is in [`packages.txt`](packages.txt) |
 | **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights, and DDC/CI so Plasma can dim external monitors |
-| **Look** | [Reif](https://github.com/robmaurizio/reif) icon theme, the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
+| **Look** | [Reif](https://github.com/robmaurizio/reif) icon theme, four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
 | **Identity** | Shows up as `Firn 26.12.05 (Fedora 45)` in About This System and the boot menu. `ID` and `VERSION_ID` stay Fedora's, so toolbox, distrobox and Flatpak behave normally |
 | **`firn-news`** | Prints the release notes for every build newer than the one you're running |
 
@@ -75,7 +75,7 @@ systemctl reboot
 Then, once:
 
 - Run `scripts/post-install.sh` as your user to add Flathub, install the apps, start the user services and give Flatpak OBS the Reif tray icons
-- Pick **Reif** under System Settings › Colors & Themes › Icons, and **Firn · Nadelstreu** under both Wallpaper and Login Screen
+- Pick **Reif** under System Settings › Colors & Themes › Icons, a **Firn** scheme under Colors, and **Firn · Nadelstreu** under both Wallpaper and Login Screen
 - Run `firn-news` any time to see what changed before you update
 
 Quick checks after the first boot:
@@ -123,7 +123,7 @@ If you keep your image private, the machine needs a classic token with only
 | `build_files/vendor/` | The Reif icon theme, vendored as a built tarball |
 | `packages.txt` | Host RPMs, one per line. Comments go on their own line |
 | `flatpaks.txt` | Flathub apps for `post-install.sh` |
-| `system_files/` | Copied into `/`: udev rules, module config, fonts, wallpaper, `firn-news` |
+| `system_files/` | Copied into `/`: udev rules, module config, fonts, color schemes, wallpaper, `firn-news` |
 | `secureboot/public_key.der` | Public half of the module signing key |
 | `ci/` | Fedora hold state and the release-note watchlist |
 | `scripts/ci/` | Version, Fedora hold and release-note scripts used by the workflow |
