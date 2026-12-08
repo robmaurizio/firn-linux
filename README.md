@@ -13,8 +13,8 @@
 
 </div>
 
-Firn is a personal [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/)
-image for a KDE Plasma workstation. It's stock Kinoite with a short list of
+Firn is a custom [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/)
+image for a KDE Plasma workstation. It's close to stock Kinoite with a short list of
 host packages, a few udev rules, a signed kernel module for OBS Studio and its own look.
 Everything else lives in Flatpaks, distrobox and dotfiles so the image stays small and updates stay atomic.
 THe image is built daily.
