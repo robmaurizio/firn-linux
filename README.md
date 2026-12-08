@@ -14,10 +14,9 @@
 </div>
 
 Firn is a custom [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/)
-image for a KDE Plasma workstation. It's close to stock Kinoite with a short list of
-host packages, a few udev rules, a signed kernel module for OBS Studio and its own look.
+image. It's close to stock Kinoite with a short list of host packages, a few udev rules, a signed kernel module for OBS Studio and its own look.
 Everything else lives in Flatpaks, distrobox and dotfiles so the image stays small and updates stay atomic.
-THe image is built daily.
+THe image is built daily around 5:00 US Central time.
 
 ![The Firn Nadelstreu wallpaper](system_files/usr/share/wallpapers/Firn/contents/images/3440x1440.png)
 
@@ -37,7 +36,7 @@ Apps come from Flathub: [`flatpaks.txt`](flatpaks.txt) is the list
 
 ## Releases
 
-Firn builds every morning around 5:00 US Central time. A build publishes only when there's a change to upstream packages by Red Hat or the repo itself (by me).
+A build publishes only when there's a change to upstream packages by Red Hat or the repo itself (by me).
 
 - **Versions** are dates: `YY.MM.DD`
 - **Release notes** list the commits, the version changes for key packages
