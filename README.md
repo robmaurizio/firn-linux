@@ -46,8 +46,8 @@ Firn builds every morning around 5:00 US Central time. A build publishes only wh
 
 ## Using it
 
-Firn is built for one person and shared as-is.
-Feel free to try it, but forking it is probably the better way to use it.
+I build this for myself to have a hard-to-break, fresh, and reliable system that feels like home. It's shared as-is.
+You can certainly try it; works great! Probably best to fork it though.
 
 Run this command from the vanilla Kinoite image:
 
@@ -64,17 +64,17 @@ sudo mokutil --import /etc/pki/akmods/certs/public_key.der
 systemctl reboot
 ```
 
-Then, once:
+Then:
 
 - Run `scripts/post-install.sh` as your user to add Flathub, install the apps, start the user services
 - Pick a **Firn** scheme under System Settings › Colors & Themes › Colors, and **Firn · Nadelstreu** under both Wallpaper and Login Screen
 - Run `firn-news` any time to see what changed before you update
 
-Quick checks after the first boot:
+After the first boot:
 
 ```bash
 modinfo -F signer v4l2loopback            # module is present and signed
-ls -l /dev/video10                         # OBS virtual camera node
+ls -l /dev/video10                         # OBS virtual camera
 getcap "$(command -v espanso-wayland)"     # cap_dac_override=p
 ddcutil detect                             # external monitors answer DDC/CI
 ```
@@ -100,8 +100,8 @@ daily schedule, the Fedora hold and the release notes. To make your own:
    Keep `keys/private_key.priv` somewhere safe and offline. `keys/` is git-ignored.
 3. **Run the workflow** from the Actions tab.
 
-If you keep your image private, the machine needs a classic token with only
-`read:packages` (GHCR doesn't take fine-grained tokens), saved with
+If you keep your image private, the machine needs a classic access token with only
+`read:packages` (GH doesn't take any other kind of tokens), saved with
 `sudo podman login --authfile /etc/ostree/auth.json ghcr.io` before rebasing.
 
 ### Repo layout
