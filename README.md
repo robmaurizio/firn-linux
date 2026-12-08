@@ -15,9 +15,9 @@
 
 Firn is a personal [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/)
 image for a KDE Plasma workstation. It's stock Kinoite with a short list of
-host packages, a few udev rules, a signed kernel module and its own look,
-built daily by GitHub Actions. Everything else lives in Flatpaks,
-distrobox and dotfiles, so the image stays small and updates stay atomic.
+host packages, a few udev rules, a signed kernel module for OBS Studio and its own look.
+Everything else lives in Flatpaks, distrobox and dotfiles so the image stays small and updates stay atomic.
+THe image is built daily.
 
 ![The Firn Nadelstreu wallpaper](system_files/usr/share/wallpapers/Firn/contents/images/3440x1440.png)
 
@@ -27,34 +27,29 @@ distrobox and dotfiles, so the image stays small and updates stay atomic.
 | --- | --- |
 | **Base** | `quay.io/fedora/fedora-kinoite`, unmodified apart from what's listed here |
 | **Host packages** | CLI tools, distrobox, Syncthing, WireGuard tools, ddcutil, espanso and the pieces Claude Code and Cowork need for their sandbox and local VM. The full list is in [`packages.txt`](packages.txt) |
-| **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights, and DDC/CI so Plasma can dim external monitors |
+| **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights |
 | **Look** | Four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
-| **Identity** | Shows up as `Firn 26.12.05 (Fedora 45)` in About This System and the boot menu. `ID` and `VERSION_ID` stay Fedora's, so toolbox, distrobox and Flatpak behave normally |
-| **`firn-news`** | Prints the release notes for every build newer than the one you're running |
+| **Identity** | Shows up as `Firn {VERSION} (Fedora 45)` |
+| **`firn-news`** | Prints the release notes for every build newer available build |
 
 Apps come from Flathub: [`flatpaks.txt`](flatpaks.txt) is the list
 `scripts/post-install.sh` installs.
 
 ## Releases
 
-Firn builds **every morning** (Minneapolis time), on every
-push to `main`, and on demand. A build only publishes when something actually
-changed, either a package version or the repo itself, so quiet weeks don't make
-empty releases.
+Firn builds every morning around 5:00 US Central time. A build publishes only when there's a change to upstream packages by Red Hat or the repo itself (by me).
 
-- **Versions** are dates: `YY.MM.DD`, with `.1`, `.2` for extra builds on the same day
+- **Versions** are dates: `YY.MM.DD`
 - **Release notes** list the commits, the version changes for key packages
   (kernel, Plasma, Qt, Mesa, systemd) and the full package diff
-- **New Fedora releases** wait 28 days after Kinoite marks them stable. Then
-  Firn switches over automatically. If the first build on the new release
-  fails, that run falls back to the current release and tries again next time
+- **Extra protection** around Fedora major version releases. The repo waits 28 days after the Kinoite team marks a new major version as stable. Builds of the previous version will continue until the time comes for Firn to switch. This should provide ample time for initial issues to be sorted before making the move.
 
 ## Using it
 
-Firn is built for one person's hardware and habits, and it's shared as-is.
-Feel free to try it, but forking it is probably the better way to use it (see below).
+Firn is built for one person and shared as-is.
+Feel free to try it, but forking it is probably the better way to use it.
 
-From any Fedora Atomic desktop:
+Run this command from the vanilla Kinoite image:
 
 ```bash
 rpm-ostree rebase ostree-unverified-registry:ghcr.io/robmaurizio/firn-linux:latest
@@ -87,12 +82,11 @@ ddcutil detect                             # external monitors answer DDC/CI
 ## Fork it
 
 Most of what makes Firn useful is the plumbing: the build script, the
-daily schedule, the publish-only-on-change check, the Fedora hold and
-the release notes. To make your own:
+daily schedule, the Fedora hold and the release notes. To make your own:
 
 1. **Fork the repo** and edit `packages.txt`, `flatpaks.txt`, `system_files/`
    and the branding. Rename it so the image name follows.
-2. **Make a module signing key** (on your machine, never in git):
+2. **Make a module signing key** (never in git):
 
    ```bash
    mkdir -p keys
@@ -104,8 +98,7 @@ the release notes. To make your own:
    ```
 
    Keep `keys/private_key.priv` somewhere safe and offline. `keys/` is git-ignored.
-3. **Run the workflow** from the Actions tab. A $0 budget for Actions and
-   Packages in your GitHub billing settings guarantees it never costs anything.
+3. **Run the workflow** from the Actions tab.
 
 If you keep your image private, the machine needs a classic token with only
 `read:packages` (GHCR doesn't take fine-grained tokens), saved with
@@ -149,13 +142,12 @@ licensed under the [Apache License 2.0](LICENSE). Some files carry their own ter
 
 - **Fonts** in `system_files/usr/share/fonts/` are under the SIL Open Font
   License. See the `OFL.txt` next to each family
-- **The Firn name and branding** (the edelweiss mark, `branding/`, the Firn
+- **Firn name and branding** (the edelweiss mark, `branding/`, the Firn
   icons and wallpaper) aren't covered by the Apache License. All rights
-  reserved. Apache-2.0 grants no trademark rights, so forks need their own name and look
+  reserved. Apache-2.0 grants no trademark rights. Forks need their own name and look.
 
 <div align="center">
 <br>
 <img src="system_files/usr/share/icons/hicolor/scalable/apps/firn-small.svg" width="28" alt="">
 <br>
-<sub>Part of <b>maurizio.ooo</b></sub>
 </div>
