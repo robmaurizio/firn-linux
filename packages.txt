@@ -38,6 +38,8 @@ rsms-inter-fonts
 android-tools
 # ddcutil: DDC/CI monitor brightness in Plasma (ships the i2c udev rule)
 ddcutil
+# fuse + fuse-libs: FUSE 2 runtime (fusermount + libfuse.so.2) so AppImages can mount
+fuse
 fuse-libs
 solaar-udev
 
