@@ -140,6 +140,17 @@ fastfetch --config /etc/xdg/fastfetch/config.jsonc --pipe >/dev/null \
 fastfetch --list-config-paths 2>/dev/null | grep -q '/etc/xdg' \
   || echo "WARNING: fastfetch may not read /etc/xdg; run 'fastfetch --list-config-paths' to check" >&2
 
+# Saal sound theme as the default. kwriteconfig6 adds the key to Fedora's
+# /etc/xdg/kdeglobals without touching its other settings. It's only a default:
+# anyone who picks another theme in System Settings keeps their choice.
+SAAL=/usr/share/sounds/Saal
+[ -s "$SAAL/index.theme" ] || { echo "ERROR: Saal sound theme missing" >&2; exit 1; }
+SAAL_COUNT=$(find "$SAAL/stereo" -name '*.oga' | wc -l)
+[ "$SAAL_COUNT" -ge 13 ] || { echo "ERROR: Saal has only ${SAAL_COUNT} sounds" >&2; exit 1; }
+kwriteconfig6 --file /etc/xdg/kdeglobals --group Sound --key Theme Saal
+[ "$(kreadconfig6 --file /etc/xdg/kdeglobals --group Sound --key Theme)" = Saal ] \
+  || { echo "ERROR: Saal not set as the default sound theme" >&2; exit 1; }
+
 for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
          /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json \
          /usr/share/color-schemes/FirnEdelweiss.colors /usr/share/color-schemes/FirnEdelweissSchlicht.colors \

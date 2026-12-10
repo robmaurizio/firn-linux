@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Saal
+Comment=Deep windchime sounds for Firn
+Inherits=ocean,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo
