@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Firn"
+            }
+        ],
+        "Description": "Firn splash screen: the edelweiss, quietly ready.",
+        "Id": "ooo.maurizio.firn",
+        "License": "Apache-2.0",
+        "Name": "Firn",
+        "Version": "1.0",
+        "Website": "https://github.com/robmaurizio/firn-linux"
+    }
+}

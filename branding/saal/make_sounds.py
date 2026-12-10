@@ -297,6 +297,17 @@ def build():
         place(tr, glass(f, 0.6, 0.2, decay=6.0, sparkle=0.2), i * 0.16)
     s["battery-low"] = finish(space(tr, room=0.18, tail=0.9), 0.45)
 
+    # Theme demo: what System Settings plays when you preview Saal. A short,
+    # unhurried windchime phrase over the pad and strings: up through the
+    # D major chord, a step back, and home.
+    reseed(13)
+    tr = np.zeros(int((3.2 + 1.5) * SR))
+    place(tr, pad([D4, Fs5 / 2, A4], 2.8, 0.26, attack=0.5, release=1.4), 0.0)
+    place(tr, strings([D4 / 4, D4 / 2, A4 / 2], 3.0, 0.36, attack=0.6, release=1.5), 0.0)
+    for at, f, amp in ((0.15, D5, 0.6), (0.45, Fs5, 0.62), (0.75, A5, 0.66), (1.15, Fs5, 0.5), (1.5, D6, 0.6)):
+        place(tr, glass(f, 1.6, amp, decay=2.6), at)
+    s["theme-demo"] = cap(finish(space(tr, room=0.24, tail=1.2), 0.5), 3.8, fade=0.9)
+
     # Trash emptied: deliberately silent. Shipping an empty file stops the lookup
     # here, so nothing falls back to Ocean.
     for name in SILENT:
@@ -315,6 +326,7 @@ LOUDNESS = {
     "device-added": -21.5, "device-removed": -21.5,
     "audio-volume-change": -26.0, "screen-capture": -23.0,
     "power-plug": -21.5, "power-unplug": -21.5, "battery-low": -19.5,
+    "theme-demo": -19.0,
 }
 
 

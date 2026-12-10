@@ -171,6 +171,18 @@ else
   echo "WARNING: Fedora look-and-feel not found; new launchers keep the stock icon" >&2
 fi
 
+# Firn splash screen (the edelweiss lockup) as the default. kwriteconfig6 adds
+# to Fedora's /etc/xdg/ksplashrc rather than replacing it. If the splash ever
+# misbehaves: System Settings > Colors & Themes > Splash Screen > None.
+SPLASH=/usr/share/plasma/look-and-feel/ooo.maurizio.firn
+for f in metadata.json contents/splash/Splash.qml contents/splash/images/edelweiss.svg; do
+  [ -s "$SPLASH/$f" ] || { echo "ERROR: splash is missing $f" >&2; exit 1; }
+done
+kwriteconfig6 --file /etc/xdg/ksplashrc --group KSplash --key Engine KSplashQML
+kwriteconfig6 --file /etc/xdg/ksplashrc --group KSplash --key Theme ooo.maurizio.firn
+[ "$(kreadconfig6 --file /etc/xdg/ksplashrc --group KSplash --key Theme)" = ooo.maurizio.firn ] \
+  || { echo "ERROR: Firn splash not set as the default" >&2; exit 1; }
+
 for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
          /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json \
          /usr/share/color-schemes/FirnEdelweiss.colors /usr/share/color-schemes/FirnEdelweissSchlicht.colors \
