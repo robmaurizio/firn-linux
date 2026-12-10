@@ -12,6 +12,7 @@ bat
 distrobox
 duf
 eza
+fastfetch
 fzf
 gh
 glances

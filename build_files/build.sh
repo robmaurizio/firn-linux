@@ -128,6 +128,18 @@ Website=https://github.com/robmaurizio/firn-linux/releases
 UseOSReleaseVersion=true
 EOF
 
+# fastfetch: Firn's edelweiss logo and brand colours as the system default.
+# /etc/xdg is only a fallback, so anyone's own ~/.config/fastfetch still wins.
+install -Dm644 /usr/share/firn/fastfetch/config.jsonc /etc/xdg/fastfetch/config.jsonc
+command -v fastfetch >/dev/null || { echo "ERROR: fastfetch not installed" >&2; exit 1; }
+[ -s /usr/share/firn/fastfetch/logo.txt ] || { echo "ERROR: missing fastfetch logo" >&2; exit 1; }
+python3 -m json.tool /etc/xdg/fastfetch/config.jsonc >/dev/null \
+  || { echo "ERROR: fastfetch config is not valid JSON" >&2; exit 1; }
+fastfetch --config /etc/xdg/fastfetch/config.jsonc --pipe >/dev/null \
+  || { echo "ERROR: fastfetch rejected the Firn config" >&2; exit 1; }
+fastfetch --list-config-paths 2>/dev/null | grep -q '/etc/xdg' \
+  || echo "WARNING: fastfetch may not read /etc/xdg; run 'fastfetch --list-config-paths' to check" >&2
+
 for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
          /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json \
          /usr/share/color-schemes/FirnEdelweiss.colors /usr/share/color-schemes/FirnEdelweissSchlicht.colors \
