@@ -151,6 +151,26 @@ kwriteconfig6 --file /etc/xdg/kdeglobals --group Sound --key Theme Saal
 [ "$(kreadconfig6 --file /etc/xdg/kdeglobals --group Sound --key Theme)" = Saal ] \
   || { echo "ERROR: Saal not set as the default sound theme" >&2; exit 1; }
 
+# Application launcher: the edelweiss instead of the Fedora logo.
+# Fedora's look-and-feel sets the launcher icon in small setup scripts that run
+# when a launcher is first added. Appending our own writeConfig makes it win
+# without depending on what Fedora's lines say. Existing launchers are handled
+# once per user by plasma/shells/.../updates/firn-launcher-icon.js.
+[ -s /usr/share/icons/hicolor/scalable/apps/firn-launcher.svg ] \
+  || { echo "ERROR: missing firn-launcher icon" >&2; exit 1; }
+LNF_SCRIPTS=/usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop/contents/plasmoidsetupscripts
+if [ -d "$LNF_SCRIPTS" ]; then
+  for w in org.kde.plasma.kickoff org.kde.plasma.kicker org.kde.plasma.kickerdash; do
+    f="$LNF_SCRIPTS/$w.js"
+    [ -e "$f" ] || continue
+    printf '\n// Firn: new application launchers get the edelweiss.\napplet.currentConfigGroup = ["General"];\napplet.writeConfig("icon", "firn-launcher");\n' >>"$(readlink -f "$f")"
+  done
+  grep -q firn-launcher "$LNF_SCRIPTS/org.kde.plasma.kickoff.js" \
+    || { echo "ERROR: launcher icon not set in Fedora's kickoff setup script" >&2; exit 1; }
+else
+  echo "WARNING: Fedora look-and-feel not found; new launchers keep the stock icon" >&2
+fi
+
 for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
          /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json \
          /usr/share/color-schemes/FirnEdelweiss.colors /usr/share/color-schemes/FirnEdelweissSchlicht.colors \
