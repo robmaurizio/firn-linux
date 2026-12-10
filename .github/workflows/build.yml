@@ -86,6 +86,21 @@ jobs:
           umask 077
           printf '%s\n' "$AKMOD_KEY" > "$RUNNER_TEMP/akmod_key"
 
+      - name: Pull base image
+        env:
+          TARGET: ${{ steps.base.outputs.target }}
+        run: |
+          # Quay's CDN sometimes drops a download mid-layer. Retry here so a
+          # network blip doesn't fail the build; podman build then uses the
+          # local copy instead of downloading it again. Never fails the job:
+          # if every attempt fails, podman build still gets its own try.
+          for i in 1 2 3 4; do
+            podman pull "quay.io/fedora/fedora-kinoite:${TARGET}" && exit 0
+            echo "::warning::Base image pull attempt $i failed, retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          echo "::warning::Could not pre-pull the base image; podman build will try once more itself"
+
       - name: Build image
         id: build
         env:
