@@ -18,8 +18,10 @@ while read -r name target; do
   wav="$raw/$name.wav"
   read -r lufs tp < <(ffmpeg -nostdin -hide_banner -nostats -i "$wav" -af ebur128=peak=true -f null - 2>&1 \
     | awk '/^ +I:/{i=$2} /^ +Peak:/{p=$2} END{print i, p}')
-  # sounds under ~0.4 s can't be measured in LUFS; give those a fixed, quiet peak instead
-  gain=$(python3 -c "l=$lufs; p=$tp; print(-15.0-p if l < -60 else min($target-l, -1.0-p))")
+  # sounds under ~0.4 s can't be measured in LUFS; give those a fixed, quiet peak instead.
+  # Everything else is matched by loudness but never peaks above -9 dBTP, so short,
+  # strike-heavy sounds (like the bell) can't come out sharp.
+  gain=$(python3 -c "l=$lufs; p=$tp; print(-15.0-p if l < -60 else min($target-l, -9.0-p))")
   ffmpeg -nostdin -loglevel error -y -i "$wav" -af "volume=${gain}dB" -c:a libvorbis -q:a 5 "$theme/stereo/$name.oga"
   ffmpeg -nostdin -loglevel error -y -i "$wav" -af "volume=${gain}dB" -ar 48000 "$raw/$name.norm.wav"
   ffmpeg -nostdin -loglevel error -y -i "$raw/$name.norm.wav" -c:a libmp3lame -b:a 160k "$prev/$name.mp3"

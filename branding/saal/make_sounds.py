@@ -184,6 +184,22 @@ def reseed(n):
         g.bit_generator.state = np.random.default_rng(1000 * n + k).bit_generator.state
 
 
+def motif(hits, length, room=0.18, tail=0.9, peak=0.45, pad_chord=None, pad_amp=0.2,
+          strings_chord=None, strings_amp=0.3):
+    """A short phrase of struck notes. hits: (time, freq, voice, amp, decay)."""
+    tr = np.zeros(int((length + 1.5) * SR))
+    if pad_chord:
+        place(tr, pad(pad_chord, length, pad_amp, attack=0.2, release=length * 0.5), 0.0)
+    if strings_chord:
+        place(tr, strings(strings_chord, length, strings_amp, attack=0.3, release=length * 0.5), 0.0)
+    for at, f, voice, amp, decay in hits:
+        if voice in ("glass", "both"):
+            place(tr, glass(f, 1.3, amp, decay=decay), at)
+        if voice in ("mallet", "both"):
+            place(tr, mallet(f, 0.9, amp * (0.6 if voice == "both" else 1.0), decay=decay + 1.5), at)
+    return finish(space(tr, room=room, tail=tail), peak)
+
+
 def build():
     s = {}
 
@@ -308,6 +324,120 @@ def build():
         place(tr, glass(f, 1.6, amp, decay=2.6), at)
     s["theme-demo"] = cap(finish(space(tr, room=0.24, tail=1.2), 0.5), 3.8, fade=0.9)
 
+    # ---- the rest of Ocean's set, so nothing ever falls back to Ocean ----
+    G, M, B = "glass", "mallet", "both"
+
+    # alarm-clock-elapsed: a friendly repeating call, three times
+    reseed(14)
+    s["alarm-clock-elapsed"] = motif(
+        [(t0 + dt, f, G, 0.7, 3.2) for t0 in (0.0, 0.7, 1.4) for dt, f in ((0.0, D5), (0.14, A5))],
+        2.4, room=0.2)
+
+    # battery-caution: two gentle falling chimes (battery-low has three)
+    reseed(15)
+    s["battery-caution"] = motif([(0.0, A5, B, 0.8, 5.0), (0.18, Fs5, B, 0.8, 5.0)], 1.4)
+
+    # battery-full: a quick, contented rise
+    reseed(16)
+    s["battery-full"] = motif([(0.0, D5, G, 0.6, 4.0), (0.11, Fs5, G, 0.6, 4.0), (0.22, A5, G, 0.65, 3.6)], 1.5)
+
+    # bell: a single soft chime (terminal and general bell)
+    reseed(17)
+    s["bell"] = motif([(0.0, A5, G, 0.8, 6.0)], 0.8, room=0.12, tail=0.6)
+
+    # bell-window-system: the system beep, one slightly brighter chime
+    reseed(18)
+    s["bell-window-system"] = motif([(0.0, D6, G, 0.8, 5.5)], 0.8, room=0.12, tail=0.6)
+
+    # button-pressed / -modifier: accessibility key feedback, tiny dry ticks
+    reseed(19)
+    s["button-pressed"] = motif([(0.0, D5, G, 1.0, 16.0)], 0.3, room=0.05, tail=0.3, peak=0.4)
+    reseed(20)
+    s["button-pressed-modifier"] = motif([(0.0, A4, G, 1.0, 16.0)], 0.3, room=0.05, tail=0.3, peak=0.4)
+
+    # complete-media-burn / -error: disc finished, or failed
+    reseed(21)
+    s["complete-media-burn"] = motif([(0.0, D5, G, 0.6, 3.5), (0.16, A5, G, 0.62, 3.5), (0.32, D6, G, 0.66, 3.0)],
+                                     1.8, pad_chord=[D4, A4])
+    reseed(22)
+    s["complete-media-error"] = motif([(0.0, E5, M, 0.8, 4.0), (0.16, Cs5, M, 0.85, 3.5)], 1.4)
+
+    # completion-*: results of a finished task
+    reseed(23)
+    s["completion-success"] = motif([(0.0, D5, G, 0.65, 4.0), (0.13, Fs5, G, 0.7, 3.6)], 1.3)
+    reseed(24)
+    s["completion-fail"] = motif([(0.0, Fs5, M, 0.8, 4.5), (0.15, D5, M, 0.85, 4.0)], 1.3)
+    reseed(25)
+    s["completion-partial"] = motif([(0.0, D5, G, 0.65, 4.0), (0.13, E5, G, 0.6, 4.0)], 1.2)
+    reseed(26)
+    s["completion-rotation"] = motif([(0.0, A5, G, 0.6, 8.0)], 0.6, room=0.1, tail=0.5, peak=0.35)
+
+    # dialog-error-*: heavier versions of dialog-error
+    reseed(27)
+    s["dialog-error-serious"] = motif([(0.0, E5, M, 0.8, 4.0), (0.15, Cs5, M, 0.85, 3.5), (0.15, A4, G, 0.3, 3.5)],
+                                      1.4)
+    reseed(28)
+    s["dialog-error-critical"] = motif([(0.0, E5, M, 0.8, 4.0), (0.15, Cs5, M, 0.85, 3.5), (0.32, A4, B, 0.9, 3.0)],
+                                       1.6, strings_chord=[D4 / 4, A4 / 2], strings_amp=0.25)
+
+    # dialog-information / -question / -warning-auth
+    reseed(29)
+    s["dialog-information"] = motif([(0.0, Fs5, G, 0.75, 4.0)], 1.0, pad_chord=[D4, A4], pad_amp=0.15)
+    reseed(30)
+    s["dialog-question"] = motif([(0.0, A5, G, 0.65, 4.5), (0.14, B5, G, 0.65, 4.0)], 1.2)
+    reseed(31)
+    s["dialog-warning-auth"] = motif([(0.0, Fs5, M, 0.8, 6.0), (0.16, Fs5, M, 0.8, 6.0), (0.36, D6, G, 0.5, 4.0)],
+                                     1.4)
+
+    # game-over-*: a slow fall, or a small fanfare
+    reseed(32)
+    s["game-over-loser"] = motif([(0.0, D5, G, 0.65, 3.0), (0.3, Cs5, G, 0.6, 3.0), (0.6, B5 / 2, G, 0.6, 3.0),
+                                  (0.95, A4, G, 0.7, 2.4)], 2.4, strings_chord=[D4 / 2, A4 / 2], strings_amp=0.25)
+    reseed(33)
+    s["game-over-winner"] = motif([(0.0, D5, G, 0.6, 3.0), (0.14, Fs5, G, 0.62, 3.0), (0.28, A5, G, 0.64, 3.0),
+                                   (0.46, D6, G, 0.7, 2.4)], 2.4, pad_chord=[D4, Fs5 / 2, A4],
+                                  strings_chord=[D4 / 4, D4 / 2, A4 / 2], strings_amp=0.3)
+
+    # media-insert-request: asking for a disc, a gentle upward ask
+    reseed(34)
+    s["media-insert-request"] = motif([(0.0, A4, G, 0.7, 4.0), (0.18, D5, G, 0.7, 3.6)], 1.3)
+
+    # message-*: chat and mail
+    reseed(35)
+    s["message-attention"] = motif([(0.0, A5, G, 0.65, 5.0), (0.12, A5, G, 0.6, 5.0), (0.26, D6, G, 0.7, 4.0)], 1.3)
+    reseed(36)
+    s["message-contact-in"] = motif([(0.0, Fs5, G, 0.6, 4.5), (0.12, A5, G, 0.62, 4.0)], 1.1)
+    reseed(37)
+    s["message-contact-out"] = motif([(0.0, A5, G, 0.6, 4.5), (0.12, Fs5, G, 0.62, 4.0)], 1.1)
+    reseed(38)
+    s["message-highlight"] = motif([(0.0, A5, G, 0.7, 4.0), (0.095, E6, G, 0.65, 3.6), (0.2, A6, G, 0.35, 4.0)], 1.2)
+    reseed(39)
+    s["message-new-email"] = motif([(0.0, D5, G, 0.6, 4.0), (0.12, A5, G, 0.65, 4.0), (0.26, Fs5, G, 0.6, 3.6)], 1.3)
+    reseed(40)
+    s["message-sent-instant"] = motif([(0.0, D6, G, 0.6, 7.0)], 0.6, room=0.1, tail=0.5, peak=0.35)
+
+    # outcome-*: generic success / failure
+    reseed(41)
+    s["outcome-success"] = motif([(0.0, D5, G, 0.65, 3.8), (0.14, A5, G, 0.7, 3.4)], 1.4)
+    reseed(42)
+    s["outcome-failure"] = motif([(0.0, A5, M, 0.8, 4.0), (0.16, D5, M, 0.85, 3.6)], 1.4)
+
+    # phone-incoming-call: a ring that repeats, warm rather than shrill
+    reseed(43)
+    s["phone-incoming-call"] = motif(
+        [(t0 + dt, f, G, 0.65, 3.4) for t0 in (0.0, 1.2) for dt, f in ((0.0, D5), (0.12, Fs5), (0.24, A5), (0.36, Fs5))],
+        2.6, pad_chord=[D4, A4], pad_amp=0.12)
+
+    # service-login / -logout: signing in or out of an online account
+    reseed(44)
+    s["service-login"] = motif([(0.0, D5, G, 0.55, 4.5), (0.12, A5, G, 0.6, 4.0)], 1.1)
+    reseed(45)
+    s["service-logout"] = motif([(0.0, A5, G, 0.55, 4.5), (0.12, D5, G, 0.6, 4.0)], 1.1)
+
+    # freedesktop names some apps use: same sounds under the other names
+    s["complete"] = s["completion-success"]
+    s["camera-shutter"] = s["screen-capture"]
+
     # Trash emptied: deliberately silent. Shipping an empty file stops the lookup
     # here, so nothing falls back to Ocean.
     for name in SILENT:
@@ -327,6 +457,22 @@ LOUDNESS = {
     "audio-volume-change": -26.0, "screen-capture": -23.0,
     "power-plug": -21.5, "power-unplug": -21.5, "battery-low": -19.5,
     "theme-demo": -19.0,
+    "alarm-clock-elapsed": -18.0, "battery-caution": -20.0, "battery-full": -21.5,
+    "bell": -22.0, "bell-window-system": -22.0,
+    "button-pressed": -26.0, "button-pressed-modifier": -26.0,
+    "complete-media-burn": -20.0, "complete-media-error": -19.0,
+    "completion-success": -21.0, "completion-fail": -20.0, "completion-partial": -21.0,
+    "completion-rotation": -24.0,
+    "dialog-error-serious": -18.0, "dialog-error-critical": -17.5,
+    "dialog-information": -21.0, "dialog-question": -21.0, "dialog-warning-auth": -19.5,
+    "game-over-loser": -20.0, "game-over-winner": -19.0,
+    "media-insert-request": -21.0,
+    "message-attention": -20.0, "message-contact-in": -22.0, "message-contact-out": -22.0,
+    "message-highlight": -20.5, "message-new-email": -21.0, "message-sent-instant": -24.0,
+    "outcome-success": -20.0, "outcome-failure": -20.0,
+    "phone-incoming-call": -17.5,
+    "service-login": -22.0, "service-logout": -22.0,
+    "complete": -21.0, "camera-shutter": -23.0,
 }
 
 

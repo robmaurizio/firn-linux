@@ -146,7 +146,7 @@ fastfetch --list-config-paths 2>/dev/null | grep -q '/etc/xdg' \
 SAAL=/usr/share/sounds/Saal
 [ -s "$SAAL/index.theme" ] || { echo "ERROR: Saal sound theme missing" >&2; exit 1; }
 SAAL_COUNT=$(find "$SAAL/stereo" -name '*.oga' | wc -l)
-[ "$SAAL_COUNT" -ge 13 ] || { echo "ERROR: Saal has only ${SAAL_COUNT} sounds" >&2; exit 1; }
+[ "$SAAL_COUNT" -ge 48 ] || { echo "ERROR: Saal has only ${SAAL_COUNT} sounds (expected 48)" >&2; exit 1; }
 kwriteconfig6 --file /etc/xdg/kdeglobals --group Sound --key Theme Saal
 [ "$(kreadconfig6 --file /etc/xdg/kdeglobals --group Sound --key Theme)" = Saal ] \
   || { echo "ERROR: Saal not set as the default sound theme" >&2; exit 1; }
