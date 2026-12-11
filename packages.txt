@@ -50,6 +50,10 @@ cups-pdf
 # Networking (WireGuard itself is in the stock kernel and NetworkManager)
 wireguard-tools
 
+# Backups: restic snapshots home to the NAS through rclone (dotfiles_linux/backup)
+restic
+rsync
+
 # Services
 syncthing
 
