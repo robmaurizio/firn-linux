@@ -1,7 +1,5 @@
-# Packages that get their own line at the top of each release note.
+# Extra packages to always call out under "Important", in an "Also watched" group.
+# The main categories (kernel, v4l2loopback, Plasma, Frameworks, Qt, Mesa,
+# Wayland, PipeWire, systemd, security-sensitive libraries and more) are
+# built in: system_files/usr/libexec/firn/firn_changes.py
 # One RPM name per line. Comments and blank lines are ignored.
-kernel
-plasma-workspace
-qt6-qtbase
-mesa-dri-drivers
-systemd

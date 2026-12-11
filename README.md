@@ -29,7 +29,7 @@ The image is built daily around 5:00 US Central time.
 | **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights |
 | **Look** | Four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
 | **Identity** | Shows up as `Firn {VERSION} (Fedora 45)` |
-| **`firn-news`** | Prints the release notes for every build newer available build |
+| **`firn-news`** | One summary of everything since the build you're running: important updates first (kernel, Plasma, Wayland, security-sensitive packages, v4l2loopback), then Firn's own changes. No sign-in needed |
 
 Apps come from Flathub: [`flatpaks.txt`](flatpaks.txt) is the list
 `scripts/post-install.sh` installs.
@@ -39,8 +39,9 @@ Apps come from Flathub: [`flatpaks.txt`](flatpaks.txt) is the list
 A build publishes only when there's a change to upstream packages by Red Hat or the repo itself (by me).
 
 - **Versions** are dates: `YY.MM.DD`
-- **Release notes** list the commits, the version changes for key packages
-  (kernel, Plasma, Qt, Mesa, systemd) and the full package diff
+- **Release notes** open with the important updates (kernel, Plasma, Wayland
+  and graphics, security-sensitive packages, v4l2loopback), then Firn's own
+  changes (`packages.txt`, `flatpaks.txt`, commits), then the full package diff
 - **Extra protection** around Fedora major version releases. The repo waits 28 days after the Kinoite team marks a new major version as stable. Builds of the previous version will continue until the time comes for Firn to switch. This should provide ample time for initial issues to be sorted before making the move.
 
 ## Using it

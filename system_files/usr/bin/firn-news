@@ -1,67 +1,187 @@
-#!/usr/bin/bash
-# firn-news: show what's new in Firn since the version you're running.
-# Read-only. Needs `gh auth login` once (the repo is private).
-#
-#   firn-news          release notes newer than the booted version
-#   firn-news --full   include the full package diffs
-#   firn-news --all    the last 10 releases, whatever you're running
-set -euo pipefail
+#!/usr/bin/python3
+"""firn-news: what's new in Firn since the version you're running.
 
-REPO="${FIRN_REPO:-robmaurizio/firn-linux}"
-full=0 all=0
-for a in "$@"; do
-  case "$a" in
-    --full) full=1 ;;
-    --all) all=1 ;;
-    -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $a" >&2; exit 2 ;;
-  esac
-done
+One combined summary from your booted build to the newest release:
+important updates first (kernel, Plasma, Wayland stack, security-sensitive
+packages, v4l2loopback), then Firn's own changes (packages.txt, flatpaks.txt,
+commits), then a count of everything else.
 
-command -v gh >/dev/null || { echo "gh is not installed" >&2; exit 1; }
-gh auth status >/dev/null 2>&1 || { echo "Run 'gh auth login' first (the Firn repo is private)." >&2; exit 1; }
+  firn-news                  changes since the booted version
+  firn-news --full           also list every package that changed
+  firn-news --since 26.12.05 changes since a given release
 
-booted=$( . /usr/lib/os-release; echo "${IMAGE_VERSION:-}" )
-b=$'\e[1m' d=$'\e[2m' y=$'\e[33m' n=$'\e[0m'
-[ -t 1 ] || { b='' d='' y='' n=''; }
+Read-only, no sign-in. Uses GitHub's public API (2 requests per run).
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
 
-mapfile -t tags < <(gh release list -R "$REPO" --limit 40 --exclude-drafts --json tagName -q '.[].tagName')
-if [ ${#tags[@]} -eq 0 ]; then echo "No Firn releases yet."; exit 0; fi
+sys.path.insert(0, "/usr/libexec/firn")
+import firn_changes as fc  # noqa: E402
 
-newer=()
-if (( all )) || [ -z "$booted" ]; then
-  newer=("${tags[@]:0:10}")
-  [ -z "$booted" ] && echo "${d}Can't tell which Firn version is booted; showing the latest releases.${n}"
-else
-  for t in "${tags[@]}"; do
-    [ "$t" = "$booted" ] && break
-    # stop at anything older than what's booted
-    [ "$(printf '%s\n%s\n' "$t" "$booted" | sort -V | tail -n1)" = "$booted" ] && break
-    newer+=("$t")
-  done
-fi
+REPO = os.environ.get("FIRN_REPO", "robmaurizio/firn-linux")
+API = f"https://api.github.com/repos/{REPO}"
+RAW = f"https://raw.githubusercontent.com/{REPO}"
 
-if [ ${#newer[@]} -eq 0 ]; then
-  echo "${b}You're on the latest Firn: ${booted}${n}"
-  exit 0
-fi
 
-{
-  if (( ! all )) && [ -n "$booted" ]; then
-    echo "${b}Running Firn ${booted}. ${#newer[@]} newer release(s):${n}"
-  fi
-  # oldest first, so it reads in order
-  for (( i=${#newer[@]}-1; i>=0; i-- )); do
-    t=${newer[$i]}
-    title=$(gh release view "$t" -R "$REPO" --json name -q .name)
-    body=$(gh release view "$t" -R "$REPO" --json body -q .body)
-    if (( ! full )); then
-      body=$(printf '%s\n' "$body" | sed '/^<details>/,/^<\/details>/d')
-    fi
-    echo
-    echo "${y}━━ ${title} ━━${n}"
-    printf '%s\n' "$body" | sed -e 's/^> \[!\(IMPORTANT\|WARNING\|NOTE\)\]$/> \1:/'
-  done
-  echo
-  echo "${d}Update with: rpm-ostree upgrade   (applies on next reboot)${n}"
-} | if [ -t 1 ]; then less -FRX; else cat; fi
+def get(url, as_json=False):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "firn-news",
+        "Accept": "application/vnd.github+json" if as_json else "*/*",
+    })
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = r.read().decode()
+    return json.loads(data) if as_json else data
+
+
+def get_or_empty(url):
+    try:
+        return get(url)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return ""
+        raise
+
+
+def vkey(tag):
+    return [int(x) if x.isdigit() else x for x in re.split(r"[.]", tag)]
+
+
+def booted_version():
+    try:
+        with open("/usr/lib/os-release") as f:
+            for line in f:
+                if line.startswith("IMAGE_VERSION="):
+                    return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return ""
+
+
+def asset(release, name):
+    for a in release.get("assets", []):
+        if a["name"] == name:
+            return get(a["browser_download_url"])
+    return ""
+
+
+def main(argv):
+    full, since = False, ""
+    it = iter(argv)
+    for a in it:
+        if a == "--full":
+            full = True
+        elif a == "--since":
+            since = next(it, "")
+        elif a.startswith("--since="):
+            since = a.split("=", 1)[1]
+        elif a in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        else:
+            print(f"Unknown option: {a}", file=sys.stderr)
+            return 2
+
+    color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+    B, D, N = ("\033[1m", "\033[2m", "\033[0m") if color else ("", "", "")
+
+    try:
+        releases = [r for r in get(f"{API}/releases?per_page=60", as_json=True)
+                    if not r.get("draft") and not r.get("prerelease")]
+    except urllib.error.HTTPError as e:
+        if e.code == 403:
+            print("GitHub's API rate limit is used up for now (60 requests an hour "
+                  "without signing in). Try again later.", file=sys.stderr)
+            return 1
+        raise
+    except urllib.error.URLError as e:
+        print(f"Can't reach GitHub: {e.reason}", file=sys.stderr)
+        return 1
+    if not releases:
+        print("No Firn releases yet.")
+        return 0
+    releases.sort(key=lambda r: vkey(r["tag_name"]), reverse=True)
+    latest = releases[0]
+
+    start = since or booted_version()
+    if not start:
+        print(f"{D}Can't tell which Firn version is booted; use --since VERSION.{N}")
+        return 1
+    if start == latest["tag_name"] or vkey(start) > vkey(latest["tag_name"]):
+        print(f"{B}You're on the latest Firn: {start}{N}")
+        return 0
+
+    # The booted build may not have a release of its own (a failed publish):
+    # compare from the newest release at or before it.
+    older = [r for r in releases if vkey(r["tag_name"]) <= vkey(start)]
+    if not older:
+        print(f"{D}No release at or before {start}; showing the oldest available.{N}")
+        base = releases[-1]
+    else:
+        base = older[0]
+    newer = [r for r in releases if vkey(r["tag_name"]) > vkey(base["tag_name"])]
+
+    old_info = json.loads(asset(base, "build-info.json") or "{}")
+    new_info = json.loads(asset(latest, "build-info.json") or "{}")
+    old_manifest = fc.parse_manifest(asset(base, "packages.txt"))
+    new_manifest = fc.parse_manifest(asset(latest, "packages.txt"))
+
+    lists = {}
+    for name in ("packages.txt", "flatpaks.txt"):
+        before = get_or_empty(f"{RAW}/{base['tag_name']}/{name}")
+        after = get_or_empty(f"{RAW}/{latest['tag_name']}/{name}")
+        lists[name] = (fc.parse_list(before or after), fc.parse_list(after))
+
+    commits = []
+    try:
+        cmp = get(f"{API}/compare/{base['tag_name']}...{latest['tag_name']}", as_json=True)
+        for c in cmp.get("commits", []):
+            subject = c["commit"]["message"].splitlines()[0]
+            subject = re.sub(r"\s*\[skip ci\]", "", subject)
+            if not subject.startswith("Fedora hold:"):
+                commits.append(subject)
+    except (urllib.error.URLError, KeyError):
+        pass
+
+    banners = []
+    of, nf = str(old_info.get("fedora", "")), str(new_info.get("fedora", ""))
+    if of and nf and of != nf:
+        banners.append(("IMPORTANT", f"New Fedora release: {of} → {nf}. Pin your current "
+                        "deployment first: sudo ostree admin pin 0"))
+    for line in (latest.get("body") or "").splitlines():
+        m = re.match(r">\s*(Fedora \d+ is out\..*)", line)
+        if m:
+            banners.append(("NOTE", m.group(1)))
+
+    result = fc.compare(
+        old_manifest, new_manifest,
+        old_list=lists["packages.txt"][0], new_list=lists["packages.txt"][1],
+        old_flatpaks=lists["flatpaks.txt"][0], new_flatpaks=lists["flatpaks.txt"][1],
+    )
+
+    head = (f"{B}Firn {start} → {latest['tag_name']}{N} "
+            f"{D}({len(newer)} newer release{'s' if len(newer) != 1 else ''}"
+            f"{', compared from ' + base['tag_name'] if base['tag_name'] != start else ''}){N}\n")
+    body = fc.render(result, terminal=True, color=color, full=full, commits=commits,
+                     banners=banners,
+                     footer=f"{D}Update with: rpm-ostree upgrade   (applies on next reboot){N}")
+    text = head + "\n" + body
+
+    pager = shutil.which("less")
+    if sys.stdout.isatty() and pager:
+        subprocess.run([pager, "-FRX"], input=text, text=True)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)
