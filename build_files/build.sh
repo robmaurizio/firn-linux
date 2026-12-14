@@ -90,32 +90,20 @@ rm -f /tmp/JetBrainsMono.tar.xz
 fc-cache -f "$FONT_DIR"
 
 # ---------------------------------------------------------------------------
-# 5b. litra-autotoggle: Litra lights follow the webcam
-#     Not packaged for Fedora, so the upstream release binary is pinned here.
-#     Bump LITRA_AUTOTOGGLE_VERSION and LITRA_AUTOTOGGLE_SHA256 together:
-#       curl -fsSL <url> | sha256sum
-#     Device access comes from udev/rules.d/70-litra.rules (uaccess), and the
-#     user service from systemd/user/litra-autotoggle.service.
+# 5b. firn-litra: Litra lights follow the webcam
+#     Firn's own watcher (stdlib Python, no download). Device access comes
+#     from udev/rules.d/70-litra.rules (uaccess); the user service from
+#     systemd/user/firn-litra.service.
 # ---------------------------------------------------------------------------
-LITRA_AUTOTOGGLE_VERSION=v1.4.1
-LITRA_AUTOTOGGLE_SHA256=6f4152fdc3b07c33aa15339eee7829abf59980125570523d958d16b3d20ce886
-curl -fsSL -o /tmp/litra-autotoggle \
-  "https://github.com/timrogers/litra-autotoggle/releases/download/${LITRA_AUTOTOGGLE_VERSION}/litra-autotoggle_${LITRA_AUTOTOGGLE_VERSION}_linux-amd64"
-echo "${LITRA_AUTOTOGGLE_SHA256}  /tmp/litra-autotoggle" | sha256sum -c - \
-  || { echo "ERROR: litra-autotoggle checksum mismatch" >&2; exit 1; }
-install -Dm755 /tmp/litra-autotoggle /usr/bin/litra-autotoggle
-rm -f /tmp/litra-autotoggle
-# MIT requires the license to travel with the binary, so it ships in the image.
-curl -fsSL -o /tmp/litra-autotoggle-LICENSE \
-  "https://raw.githubusercontent.com/timrogers/litra-autotoggle/${LITRA_AUTOTOGGLE_VERSION}/LICENSE.md"
-grep -q 'MIT License' /tmp/litra-autotoggle-LICENSE \
-  || { echo "ERROR: litra-autotoggle license text not found" >&2; exit 1; }
-install -Dm644 /tmp/litra-autotoggle-LICENSE /usr/share/licenses/litra-autotoggle/LICENSE
-rm -f /tmp/litra-autotoggle-LICENSE
-/usr/bin/litra-autotoggle --help >/dev/null \
-  || { echo "ERROR: litra-autotoggle does not run (missing library?)" >&2; exit 1; }
-[ -s /usr/lib/systemd/user/litra-autotoggle.service ] \
-  || { echo "ERROR: litra-autotoggle user service missing" >&2; exit 1; }
+[ -x /usr/libexec/firn/firn-litra ] \
+  || { echo "ERROR: firn-litra missing or not executable" >&2; exit 1; }
+python3 -m py_compile /usr/libexec/firn/firn-litra \
+  || { echo "ERROR: firn-litra has a Python error" >&2; exit 1; }
+rm -rf /usr/libexec/firn/__pycache__
+/usr/libexec/firn/firn-litra --status >/dev/null \
+  || { echo "ERROR: firn-litra --status failed" >&2; exit 1; }
+[ -s /usr/lib/systemd/user/firn-litra.service ] \
+  || { echo "ERROR: firn-litra user service missing" >&2; exit 1; }
 [ -s /usr/lib/udev/rules.d/70-litra.rules ] \
   || { echo "ERROR: Litra udev rule missing" >&2; exit 1; }
 
@@ -231,7 +219,7 @@ fi
 # 7. Services
 # ---------------------------------------------------------------------------
 systemctl --global enable syncthing.service
-systemctl --global enable litra-autotoggle.service
+systemctl --global enable firn-litra.service
 
 # ---------------------------------------------------------------------------
 # 8. Cleanup

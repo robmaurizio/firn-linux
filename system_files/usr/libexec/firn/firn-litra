@@ -1,0 +1,256 @@
+#!/usr/bin/python3
+"""firn-litra: Logitech Litra lights follow the webcam.
+
+The light turns on when any program has a real webcam open and off when none
+does. Virtual cameras (the OBS Virtual Camera on v4l2loopback) are ignored, so
+leaving the virtual camera running doesn't hold the light on.
+
+How it works: inotify wakes us when anything in /dev named video* is opened or
+closed. After a short settle delay we look at what is actually open, by
+checking every process's file descriptors, instead of counting events. A missed
+or extra event can't leave the light stuck, and a slow safety check runs every
+30 seconds anyway.
+
+The light is talked to directly over hidraw (the same 20-byte reports the
+litra CLI sends), so there is nothing else to install. Access comes from
+/usr/lib/udev/rules.d/70-litra.rules (uaccess).
+
+Run with --status to see which cameras and lights it finds.
+"""
+
+import argparse
+import ctypes
+import ctypes.util
+import errno
+import os
+import select
+import stat
+import struct
+import sys
+import time
+
+SYSFS = os.environ.get("FIRN_LITRA_SYSFS", "/sys")
+DEV = os.environ.get("FIRN_LITRA_DEV", "/dev")
+PROC = os.environ.get("FIRN_LITRA_PROC", "/proc")
+
+# product id -> (name, command byte). From timrogers/litra-rs.
+LITRA_PRODUCTS = {
+    0xC900: ("Litra Glow", 0x04),
+    0xC901: ("Litra Beam", 0x04),
+    0xB901: ("Litra Beam", 0x04),
+    0xC903: ("Litra Beam LX", 0x06),
+}
+LOGITECH = 0x046D
+LITRA_USAGE_PAGE = bytes([0x06, 0x43, 0xFF])  # HID "Usage Page (0xFF43)"
+
+IN_OPEN = 0x00000020
+IN_CLOSE_WRITE = 0x00000008
+IN_CLOSE_NOWRITE = 0x00000010
+IN_NONBLOCK = 0o4000
+IN_CLOEXEC = 0o2000000
+SAFETY_CHECK_S = 30.0
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+# ---------------------------------------------------------------------------
+# Cameras
+# ---------------------------------------------------------------------------
+def real_cameras():
+    """Map device number (st_rdev) -> /dev path for physical V4L2 devices.
+
+    Virtual devices such as v4l2loopback live under /sys/devices/virtual and
+    are skipped.
+    """
+    cams = {}
+    base = os.path.join(SYSFS, "class", "video4linux")
+    try:
+        names = sorted(os.listdir(base))
+    except FileNotFoundError:
+        return cams
+    for name in names:
+        if "/virtual/" in os.path.realpath(os.path.join(base, name)):
+            continue
+        path = os.path.join(DEV, name)
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        if stat.S_ISCHR(st.st_mode):
+            cams[st.st_rdev] = path
+    return cams
+
+
+def cameras_in_use(cams):
+    """Return the /dev paths of real cameras some process has open."""
+    if not cams:
+        return set()
+    in_use = set()
+    try:
+        pids = [p for p in os.listdir(PROC) if p.isdigit()]
+    except OSError:
+        return in_use
+    for pid in pids:
+        fd_dir = os.path.join(PROC, pid, "fd")
+        try:
+            fds = os.listdir(fd_dir)
+        except OSError:
+            continue  # gone, or not ours to look at
+        for fd in fds:
+            link = os.path.join(fd_dir, fd)
+            try:
+                if "video" not in os.readlink(link):
+                    continue
+                st = os.stat(link)
+            except OSError:
+                continue
+            if stat.S_ISCHR(st.st_mode) and st.st_rdev in cams:
+                in_use.add(cams[st.st_rdev])
+    return in_use
+
+
+# ---------------------------------------------------------------------------
+# Lights
+# ---------------------------------------------------------------------------
+def litra_lights():
+    """Return [(dev_path, name, command_byte)] for connected Litra lights."""
+    lights = []
+    base = os.path.join(SYSFS, "class", "hidraw")
+    try:
+        names = sorted(os.listdir(base))
+    except FileNotFoundError:
+        return lights
+    for name in names:
+        dev_dir = os.path.join(base, name, "device")
+        try:
+            with open(os.path.join(dev_dir, "uevent")) as f:
+                uevent = dict(
+                    line.strip().split("=", 1) for line in f if "=" in line
+                )
+            _bus, vendor, product = uevent["HID_ID"].split(":")
+            vendor, product = int(vendor, 16), int(product, 16)
+        except (OSError, KeyError, ValueError):
+            continue
+        if vendor != LOGITECH or product not in LITRA_PRODUCTS:
+            continue
+        try:
+            with open(os.path.join(dev_dir, "report_descriptor"), "rb") as f:
+                if LITRA_USAGE_PAGE not in f.read():
+                    continue
+        except OSError:
+            pass  # can't tell; try it anyway
+        label, cmd = LITRA_PRODUCTS[product]
+        lights.append((os.path.join(DEV, name), label, cmd))
+    return lights
+
+
+def set_lights(on):
+    lights = litra_lights()
+    if not lights:
+        log("No Litra light connected")
+        return
+    for path, label, cmd in lights:
+        report = bytes([0x11, 0xFF, cmd, 0x1C, 0x01 if on else 0x00]).ljust(20, b"\0")
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CLOEXEC)
+            try:
+                os.write(fd, report)
+            finally:
+                os.close(fd)
+            log(f"Turned {'on' if on else 'off'} {label} ({path})")
+        except OSError as e:
+            log(f"Couldn't switch {label} ({path}): {e.strerror}")
+
+
+# ---------------------------------------------------------------------------
+# inotify on /dev
+# ---------------------------------------------------------------------------
+class DevWatcher:
+    def __init__(self):
+        libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno=True)
+        self.fd = libc.inotify_init1(IN_NONBLOCK | IN_CLOEXEC)
+        if self.fd < 0:
+            raise OSError(ctypes.get_errno(), "inotify_init1 failed")
+        mask = IN_OPEN | IN_CLOSE_WRITE | IN_CLOSE_NOWRITE
+        if libc.inotify_add_watch(self.fd, DEV.encode(), mask) < 0:
+            raise OSError(ctypes.get_errno(), f"can't watch {DEV}")
+
+    def wait(self, timeout):
+        """Return True if a video* node was opened or closed within timeout."""
+        ready, _, _ = select.select([self.fd], [], [], timeout)
+        if not ready:
+            return False
+        hit = False
+        while True:
+            try:
+                buf = os.read(self.fd, 65536)
+            except BlockingIOError:
+                break
+            except OSError as e:
+                if e.errno == errno.EINTR:
+                    continue
+                raise
+            i = 0
+            while i + 16 <= len(buf):
+                _wd, _mask, _cookie, length = struct.unpack_from("iIII", buf, i)
+                name = buf[i + 16 : i + 16 + length].split(b"\0", 1)[0]
+                if name.startswith(b"video"):
+                    hit = True
+                i += 16 + length
+        return hit
+
+
+# ---------------------------------------------------------------------------
+def status():
+    cams = real_cameras()
+    in_use = cameras_in_use(cams)
+    print("Real cameras:", ", ".join(sorted(cams.values())) or "none")
+    print("In use:", ", ".join(sorted(in_use)) or "none")
+    lights = litra_lights()
+    print("Litra lights:", ", ".join(f"{l} ({p})" for p, l, _ in lights) or "none")
+
+
+def run(delay):
+    watcher = DevWatcher()
+    log(f"Watching {DEV} for webcams (settle delay {delay:.1f}s)")
+    in_use = cameras_in_use(real_cameras())
+    light_on = bool(in_use)
+    if light_on:
+        log(f"Camera already in use at start: {', '.join(sorted(in_use))}")
+        set_lights(True)
+    while True:
+        if watcher.wait(SAFETY_CHECK_S):
+            # Let a burst of open/close events (device probing) settle first.
+            while watcher.wait(delay):
+                pass
+        in_use = cameras_in_use(real_cameras())
+        want_on = bool(in_use)
+        if want_on != light_on:
+            log(("Camera in use: " + ", ".join(sorted(in_use))) if want_on else "No camera in use")
+            set_lights(want_on)
+            light_on = want_on
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        description="Turn Logitech Litra lights on while a real webcam is in use."
+    )
+    ap.add_argument("--delay", type=float, default=1.5,
+                    help="seconds to let camera events settle before switching (default 1.5)")
+    ap.add_argument("--status", action="store_true",
+                    help="show cameras, which are in use, and Litra lights, then exit")
+    args = ap.parse_args()
+    if args.status:
+        status()
+        return 0
+    try:
+        run(max(0.0, args.delay))
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

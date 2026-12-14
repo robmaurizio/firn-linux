@@ -1,0 +1,19 @@
+# Firn: Logitech Litra lights follow the webcam. The light turns on while any
+# program has a real webcam open and off when none does. Virtual cameras (the
+# OBS Virtual Camera) are ignored. Enabled for every user by build.sh, and
+# harmless without a Litra plugged in.
+# Check what it sees: /usr/libexec/firn/firn-litra --status
+# Opt out:            systemctl --user mask firn-litra.service
+[Unit]
+Description=Logitech Litra lights follow the webcam
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/firn/firn-litra
+Restart=on-failure
+RestartSec=5
+SyslogIdentifier=firn-litra
+
+[Install]
+WantedBy=default.target
