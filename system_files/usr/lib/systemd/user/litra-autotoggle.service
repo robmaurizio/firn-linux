@@ -1,0 +1,23 @@
+# Firn: Logitech Litra lights follow the webcam. The light turns on when any
+# app opens a /dev/video* camera and off when the last one closes it.
+# Enabled for every user by build.sh. Harmless without a Litra plugged in:
+# it keeps listening and does nothing.
+# Opt out:  systemctl --user mask litra-autotoggle.service
+# Settings: drop a config in ~/.config/litra-autotoggle/config.yml
+#           (see https://github.com/timrogers/litra-autotoggle) and add
+#           --config-file %h/.config/litra-autotoggle/config.yml via
+#           systemctl --user edit litra-autotoggle.service
+[Unit]
+Description=Logitech Litra auto-toggle based on webcam activity
+Documentation=https://github.com/timrogers/litra-autotoggle
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/litra-autotoggle
+Restart=on-failure
+RestartSec=5
+SyslogIdentifier=litra-autotoggle
+
+[Install]
+WantedBy=default.target

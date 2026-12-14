@@ -26,7 +26,7 @@ The image is built daily around 5:00 US Central time.
 | --- | --- |
 | **Base** | `quay.io/fedora/fedora-kinoite`, unmodified apart from what's listed here |
 | **Host packages** | CLI tools, distrobox, Syncthing, WireGuard tools, ddcutil, espanso and the pieces Claude Code and Cowork need for their sandbox and local VM. The full list is in [`packages.txt`](packages.txt) |
-| **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights |
+| **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights, plus [`litra-autotoggle`](https://github.com/timrogers/litra-autotoggle) so a Litra turns on and off with the webcam |
 | **Look** | Four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper, and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
 | **Identity** | Shows up as `Firn {VERSION} (Fedora 45)` |
 | **`firn-news`** | One summary of everything since the build you're running: important updates first (kernel, Plasma, Wayland, security-sensitive packages, v4l2loopback), then Firn's own changes. No sign-in needed |

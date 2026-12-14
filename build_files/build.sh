@@ -89,6 +89,29 @@ tar -xJf /tmp/JetBrainsMono.tar.xz -C "$FONT_DIR"
 rm -f /tmp/JetBrainsMono.tar.xz
 fc-cache -f "$FONT_DIR"
 
+# ---------------------------------------------------------------------------
+# 5b. litra-autotoggle: Litra lights follow the webcam
+#     Not packaged for Fedora, so the upstream release binary is pinned here.
+#     Bump LITRA_AUTOTOGGLE_VERSION and LITRA_AUTOTOGGLE_SHA256 together:
+#       curl -fsSL <url> | sha256sum
+#     Device access comes from udev/rules.d/70-litra.rules (uaccess), and the
+#     user service from systemd/user/litra-autotoggle.service.
+# ---------------------------------------------------------------------------
+LITRA_AUTOTOGGLE_VERSION=v1.4.1
+LITRA_AUTOTOGGLE_SHA256=6f4152fdc3b07c33aa15339eee7829abf59980125570523d958d16b3d20ce886
+curl -fsSL -o /tmp/litra-autotoggle \
+  "https://github.com/timrogers/litra-autotoggle/releases/download/${LITRA_AUTOTOGGLE_VERSION}/litra-autotoggle_${LITRA_AUTOTOGGLE_VERSION}_linux-amd64"
+echo "${LITRA_AUTOTOGGLE_SHA256}  /tmp/litra-autotoggle" | sha256sum -c - \
+  || { echo "ERROR: litra-autotoggle checksum mismatch" >&2; exit 1; }
+install -Dm755 /tmp/litra-autotoggle /usr/bin/litra-autotoggle
+rm -f /tmp/litra-autotoggle
+/usr/bin/litra-autotoggle --help >/dev/null \
+  || { echo "ERROR: litra-autotoggle does not run (missing library?)" >&2; exit 1; }
+[ -s /usr/lib/systemd/user/litra-autotoggle.service ] \
+  || { echo "ERROR: litra-autotoggle user service missing" >&2; exit 1; }
+[ -s /usr/lib/udev/rules.d/70-litra.rules ] \
+  || { echo "ERROR: Litra udev rule missing" >&2; exit 1; }
+
 
 # ---------------------------------------------------------------------------
 # 6. Firn: name, version, logo, brand fonts
@@ -201,6 +224,7 @@ fi
 # 7. Services
 # ---------------------------------------------------------------------------
 systemctl --global enable syncthing.service
+systemctl --global enable litra-autotoggle.service
 
 # ---------------------------------------------------------------------------
 # 8. Cleanup
