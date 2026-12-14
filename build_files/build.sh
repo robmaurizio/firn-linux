@@ -105,6 +105,13 @@ echo "${LITRA_AUTOTOGGLE_SHA256}  /tmp/litra-autotoggle" | sha256sum -c - \
   || { echo "ERROR: litra-autotoggle checksum mismatch" >&2; exit 1; }
 install -Dm755 /tmp/litra-autotoggle /usr/bin/litra-autotoggle
 rm -f /tmp/litra-autotoggle
+# MIT requires the license to travel with the binary, so it ships in the image.
+curl -fsSL -o /tmp/litra-autotoggle-LICENSE \
+  "https://raw.githubusercontent.com/timrogers/litra-autotoggle/${LITRA_AUTOTOGGLE_VERSION}/LICENSE.md"
+grep -q 'MIT License' /tmp/litra-autotoggle-LICENSE \
+  || { echo "ERROR: litra-autotoggle license text not found" >&2; exit 1; }
+install -Dm644 /tmp/litra-autotoggle-LICENSE /usr/share/licenses/litra-autotoggle/LICENSE
+rm -f /tmp/litra-autotoggle-LICENSE
 /usr/bin/litra-autotoggle --help >/dev/null \
   || { echo "ERROR: litra-autotoggle does not run (missing library?)" >&2; exit 1; }
 [ -s /usr/lib/systemd/user/litra-autotoggle.service ] \
