@@ -202,7 +202,9 @@ kwriteconfig6 --file /etc/xdg/ksplashrc --group KSplash --key Theme ooo.maurizio
   || { echo "ERROR: Firn splash not set as the default" >&2; exit 1; }
 
 for f in /usr/share/fonts/jost/Jost-Variable.ttf /usr/share/fonts/inter-tight/InterTight-Variable.ttf \
-         /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json \
+         /usr/share/icons/hicolor/scalable/apps/firn.svg /usr/share/wallpapers/Firn/metadata.json /usr/share/wallpapers/FirnStechpalme/metadata.json \
+         /usr/share/wallpapers/FirnBergnacht/metadata.json /usr/share/wallpapers/FirnStrohsterne/metadata.json \
+         /usr/share/wallpapers/FirnLichterkette/metadata.json /usr/share/wallpapers/FirnPaeckchen/metadata.json \
          /usr/share/color-schemes/FirnEdelweiss.colors /usr/share/color-schemes/FirnEdelweissSchlicht.colors \
          /usr/share/color-schemes/FirnTanne.colors /usr/share/color-schemes/FirnTanneSchlicht.colors; do
   [ -s "$f" ] || { echo "ERROR: missing $f (system_files not copied?)" >&2; exit 1; }
