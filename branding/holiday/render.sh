@@ -5,7 +5,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-declare -A PKG=([bergnacht]=FirnBergnacht [strohsterne]=FirnStrohsterne [lichterkette]=FirnLichterkette [paeckchen]=FirnPaeckchen)
+declare -A PKG=([strohsterne]=FirnStrohsterne [lichterkette]=FirnLichterkette [paeckchen]=FirnPaeckchen)
 for name in "${!PKG[@]}"; do
   out="$root/system_files/usr/share/wallpapers/${PKG[$name]}/contents"
   mkdir -p "$out/images"
