@@ -1,6 +1,7 @@
 app.zen_browser.zen
 com.bitwarden.desktop
 com.cassidyjames.butler
+com.fastmail.Fastmail
 com.github.finefindus.eyedropper
 com.github.tchx84.Flatseal
 com.github.wwmm.easyeffects
@@ -12,7 +13,6 @@ com.spotify.Client
 com.transmissionbt.Transmission
 com.visualstudio.code
 io.github.cosmic_utils.camera
-io.github.hkdb.Aerion
 io.github.pwr_solaar.solaar
 it.mijorus.gearlever
 md.obsidian.Obsidian
