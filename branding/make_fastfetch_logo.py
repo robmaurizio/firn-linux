@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Turn the edelweiss mark into a truecolor half-block logo for fastfetch.
+"""Turn a Firn mark SVG into a truecolor half-block logo for fastfetch.
 
-Each terminal cell shows two pixels (upper/lower half block), so a 20x20 px
-render becomes 20 columns x 10 rows. Colours snap to the brand palette so the
-flower stays crisp instead of turning into blurry in-between shades.
+Each terminal cell shows two pixels (upper/lower half block), so a 24x24 px
+render becomes 24 columns x 12 rows. Colours snap to the flat fills the SVG
+itself uses, so the mark stays crisp instead of turning into blurry
+in-between shades.
 
-Usage: LUMA=110 make_fastfetch_logo.py edelweiss-emoji.svg 24 logo.txt [PREVIEW.png]
+Usage: make_fastfetch_logo.py firn/firn.svg 24 logo.txt [PREVIEW.png]
 """
 import io
+import re
 import subprocess
 import sys
 
@@ -16,36 +18,42 @@ from PIL import Image
 svg, cols, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 preview = sys.argv[4] if len(sys.argv) > 4 else None
 
-LUMA = int(__import__("os").environ.get("LUMA", 190))  # above: petal; below: outline or heart
-PALETTE = {                     # brand colours present in the mark
-    "snow": (244, 241, 234),
-    "forest": (34, 55, 44),
-    "gold": (212, 168, 60),
-}
+# the mark's own palette, read from its fill="#rrggbb" attributes
+with open(svg) as f:
+    fills = sorted(set(re.findall(r'fill="#([0-9A-Fa-f]{6})"', f.read())))
+PALETTE = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in fills]
+if not PALETTE:
+    sys.exit(f"no flat fills found in {svg}")
 
-# render big, then downsample with a box filter for clean coverage
-big = subprocess.run(["rsvg-convert", "-w", str(cols * 16), svg], check=True, capture_output=True).stdout
+# Render big, snap every pixel to the palette, then let each logo pixel take
+# whichever colour covers most of its block. Averaging instead would invent
+# in-between colours along edges (stray blue where snow meets forest).
+S = 16
+big = subprocess.run(["rsvg-convert", "-w", str(cols * S), svg], check=True, capture_output=True).stdout
 img = Image.open(io.BytesIO(big)).convert("RGBA")
-rows_px = round(img.height * cols / img.width)
+rows_px = round(img.height / S)
 rows_px += rows_px % 2                               # even, two pixels per cell
-small = img.resize((cols, rows_px), Image.BOX)
+img = img.resize((cols * S, rows_px * S), Image.LANCZOS)
+src = img.load()
 
 
 def snap(px):
     r, g, b, a = px
-    if a < 110:
+    if a < 128:
         return None                                  # transparent: terminal background shows
-    if max(r, g, b) - min(r, g, b) > 70 and r > g > b:
-        return PALETTE["gold"]                       # only genuinely gold pixels
-    return PALETTE["snow"] if (0.3 * r + 0.59 * g + 0.11 * b) > LUMA else PALETTE["forest"]
+    return min(PALETTE, key=lambda c: (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2)
 
 
-grid = [[snap(small.getpixel((x, y))) for x in range(cols)] for y in range(rows_px)]
-# the mark's thin dark outline is noise at this size on a dark terminal: drop
-# forest pixels that touch the outside, keep the forest heart of the flower
-outside = lambda x, y: not (0 <= x < cols and 0 <= y < rows_px) or grid[y][x] is None
-grid = [[None if (c == PALETTE["forest"] and any(outside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))) else c
-         for x, c in enumerate(row)] for y, row in enumerate(grid)]
+def cell(x, y):
+    votes = {}
+    for j in range(y * S, y * S + S):
+        for i in range(x * S, x * S + S):
+            c = snap(src[i, j])
+            votes[c] = votes.get(c, 0) + 1
+    return max(votes, key=votes.get)
+
+
+grid = [[cell(x, y) for x in range(cols)] for y in range(rows_px)]
 
 lines = []
 for y in range(0, rows_px, 2):
