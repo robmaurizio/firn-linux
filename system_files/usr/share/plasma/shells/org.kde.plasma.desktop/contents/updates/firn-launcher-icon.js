@@ -1,4 +1,4 @@
-// Firn: give existing application launchers the edelweiss, once per user.
+// Firn: give existing application launchers the Firn mark, once per user.
 // Only touches launchers still showing a stock icon (Fedora's "start-here"
 // family or none set), so a custom icon someone picked is left alone.
 const launchers = ["org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"];

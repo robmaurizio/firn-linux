@@ -1,7 +1,7 @@
 /*
     Firn splash screen.
 
-    Near-black, then the edelweiss fades in while drifting left and settles in
+    Near-black, then the Firn mark fades in while drifting left and settles in
     the right third, with "Firn" (Jost) right behind it, all in place within
     0.75 s. No tagline: logins are fast and the splash rarely lasts a second. Plasma closes the
     splash as soon as the desktop is ready, revealing the wallpaper underneath.
@@ -38,7 +38,7 @@ Rectangle {
 
         Image {
             id: mark
-            source: "images/edelweiss.svg"
+            source: "images/firn.svg"
             height: lockup.textBlock * 1.65        // same size as with the old two-line lockup
             width: height
             sourceSize.height: height
@@ -56,7 +56,7 @@ Rectangle {
             font.weight: Font.Normal
             font.pixelSize: 112 * root.u
             renderType: Text.QtRendering
-            // glyphs start at textLeft, vertically centred on the flower
+            // glyphs start at textLeft, vertically centred on the mark
             x: lockup.textLeft - lockup.fb.x
             y: (lockup.height - lockup.textBlock) / 2 - (baselineOffset + lockup.fb.y)
             opacity: 0

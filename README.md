@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="system_files/usr/share/icons/hicolor/scalable/apps/firn.svg" width="120" alt="Firn logo: a white edelweiss on a forest green circle">
+<img src="system_files/usr/share/icons/hicolor/scalable/apps/firn.svg" width="120" alt="Firn logo: a snow cap and North Star above sage and blue strata in a rounded hexagon">
 
 # Firn
 
@@ -142,12 +142,12 @@ licensed under the [Apache License 2.0](LICENSE). Some files carry their own ter
 
 - **Fonts** in `system_files/usr/share/fonts/` are under the SIL Open Font
   License. See the `OFL.txt` next to each family
-- **Firn name and branding** (the edelweiss mark, `branding/`, the Firn
+- **Firn name and branding** (the Firn mark, `branding/`, the Firn
   icons and wallpaper) aren't covered by the Apache License. All rights
   reserved. Apache-2.0 grants no trademark rights. Forks need their own name and look.
 
 <div align="center">
 <br>
-<img src="system_files/usr/share/icons/hicolor/scalable/apps/firn-small.svg" width="28" alt="">
+<img src="system_files/usr/share/icons/hicolor/scalable/apps/firn.svg" width="28" alt="">
 <br>
 </div>
