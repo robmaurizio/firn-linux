@@ -27,7 +27,7 @@ The image is built daily around 5:00 US Central time.
 | **Base** | `quay.io/fedora/fedora-kinoite`, unmodified apart from what's listed here |
 | **Host packages** | CLI tools, distrobox, Syncthing, WireGuard tools, ddcutil, espanso and the pieces Claude Code and Cowork need for their sandbox and local VM. The full list is in [`packages.txt`](packages.txt) |
 | **Hardware** | `v4l2loopback` for the OBS virtual camera, built and signed during the image build. udev rules for Solaar, Vial keyboards and Logitech Litra lights, plus `firn-litra`, which turns a Litra on while a real webcam is in use (the OBS Virtual Camera doesn't count) |
-| **Look** | Four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper (plus a holiday set: Stechpalme, Strohsterne, Lichterkette and Päckchen), and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
+| **Look** | Four sage color schemes (Firn Edelweiss and Firn Tanne, light and dark, each with a neutral Schlicht variant), the Firn · Nadelstreu wallpaper (plus Firn · Päckchen for special occasions), and the Inter, Inter Tight, Jost and JetBrains Mono Nerd fonts |
 | **Identity** | Shows up as `Firn {VERSION} (Fedora 45)` |
 | **`firn-news`** | One summary of everything since the build you're running: important updates first (kernel, Plasma, Wayland, security-sensitive packages, v4l2loopback), then Firn's own changes. No sign-in needed |
 
@@ -116,7 +116,7 @@ If you keep your image private, the machine needs a classic access token with on
 | `secureboot/public_key.der` | Public half of the module signing key |
 | `ci/` | Fedora hold state and the release-note watchlist |
 | `scripts/ci/` | Version, Fedora hold and release-note scripts used by the workflow |
-| `branding/` | Source SVGs for the Firn mark, plus the generators for the Nadelstreu, Stechpalme and holiday wallpapers (`branding/holiday/render.sh` re-renders the holiday set) |
+| `branding/` | Source SVGs for the Firn mark, plus the Nadelstreu generator and Päckchen's illustration sources (`branding/holiday/retag.py` puts the real mark on its gift tag) |
 
 The CI scripts can be tested without CI:
 
