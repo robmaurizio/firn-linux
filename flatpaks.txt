@@ -3,7 +3,6 @@ com.bitwarden.desktop
 com.cassidyjames.butler
 com.fastmail.Fastmail
 com.github.finefindus.eyedropper
-com.github.tchx84.Flatseal
 com.github.wwmm.easyeffects
 com.jetpackduba.Gitnuro
 com.obsproject.Studio
@@ -18,6 +17,7 @@ it.mijorus.gearlever
 md.obsidian.Obsidian
 me.iepure.devtoolbox
 org.inkscape.Inkscape
+org.flatpark.Parkland
 org.kde.haruna
 org.kde.koko
 org.kde.krecorder
