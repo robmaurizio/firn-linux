@@ -25,4 +25,5 @@ org.kde.krita
 org.kde.kwi
 org.onlyoffice.desktopeditors
 re.sonny.Junction
+today.vial.Vial
 us.zoom.Zoom
