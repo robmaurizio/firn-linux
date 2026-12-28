@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Firn — Master SVG Asset Sheet (v2)</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 36px; background: #F5F1E8; color: #22372C; }
+  h1 { font-weight: 500; letter-spacing: -0.01em; margin: 0 0 6px; }
+  p.sub { color: #5E5E57; margin: 0 0 28px; font-size: 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: #5E5E57; margin: 28px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; }
+  .card { border-radius: 10px; padding: 22px 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .light { background: #FFFFFF; border: 1px solid #E9E5DB; }
+  .cream { background: #F5F1E8; border: 1px solid #D8D2C4; }
+  .dark { background: #1B2D24; color: #F5F1E8; }
+  .forest { background: #22372C; color: #F5F1E8; }
+  .card img { display: block; }
+  .label { font-size: 12px; opacity: 0.82; font-family: ui-monospace, monospace; }
+  .row { display: flex; align-items: flex-end; gap: 32px; padding: 26px; border-radius: 10px; flex-wrap: wrap; }
+  .size-item { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+</style>
+</head>
+<body>
+  <h1>Firn — Master SVG Kit (v2)</h1>
+  <p class="sub">Calibrated asymmetric S-curve strata · 0.91 rounded hex · Upright fuller Nordstern · Flat outlined paths (QtSvg &amp; Plasma 6 ready)</p>
+
+  <h2>Scalable Masters &amp; Monochrome (shown at 112px)</h2>
+  <div class="grid">
+    <div class="card cream"><img src="scalable/firn.svg" width="112" height="112"/><div class="label">scalable/firn.svg</div></div>
+    <div class="card dark"><img src="scalable/firn-dark.svg" width="112" height="112"/><div class="label">scalable/firn-dark.svg</div></div>
+    <div class="card light"><img src="scalable/firn-one-ink.svg" width="112" height="112"/><div class="label">scalable/firn-one-ink.svg</div></div>
+    <div class="card forest"><img src="scalable/firn-inverted.svg" width="112" height="112"/><div class="label">scalable/firn-inverted.svg</div></div>
+  </div>
+
+  <h2>Stepped OS Icon Cuts (3x magnified inspection + 1x native)</h2>
+  <div class="row cream" style="margin-bottom:12px;">
+    <div class="size-item"><img src="sizes/firn-64.svg" width="128" height="128"/><div class="label">64px (2x)</div></div>
+    <div class="size-item"><img src="sizes/firn-48.svg" width="96" height="96"/><div class="label">48px (2x)</div></div>
+    <div class="size-item"><img src="sizes/firn-32.svg" width="64" height="64"/><div class="label">32px (2x)</div></div>
+    <div class="size-item"><img src="sizes/firn-22.svg" width="44" height="44"/><div class="label">22px (2x, no sage)</div></div>
+    <div class="size-item"><img src="sizes/firn-16.svg" width="32" height="32"/><div class="label">16px (2x, no sage)</div></div>
+  </div>
+  <div class="row cream" style="margin-bottom:12px;">
+    <div class="size-item"><img src="sizes/firn-64.svg" width="64" height="64"/><div class="label">64px 1x</div></div>
+    <div class="size-item"><img src="sizes/firn-48.svg" width="48" height="48"/><div class="label">48px 1x</div></div>
+    <div class="size-item"><img src="sizes/firn-32.svg" width="32" height="32"/><div class="label">32px 1x</div></div>
+    <div class="size-item"><img src="sizes/firn-22.svg" width="22" height="22"/><div class="label">22px 1x</div></div>
+    <div class="size-item"><img src="sizes/firn-16.svg" width="16" height="16"/><div class="label">16px 1x</div></div>
+  </div>
+  <div class="row dark">
+    <div class="size-item"><img src="scalable/firn-dark.svg" width="64" height="64"/><div class="label">64px dark</div></div>
+    <div class="size-item"><img src="sizes/firn-22-dark.svg" width="44" height="44"/><div class="label">22px dark (2x)</div></div>
+    <div class="size-item"><img src="sizes/firn-16-dark.svg" width="32" height="32"/><div class="label">16px dark (2x)</div></div>
+    <div class="size-item" style="margin-left:24px;"><img src="symbolic/firn-symbolic-22.svg" width="44" height="44" style="filter:invert(1);"/><div class="label">symbolic 22 (2x)</div></div>
+    <div class="size-item"><img src="symbolic/firn-symbolic-16.svg" width="32" height="32" style="filter:invert(1);"/><div class="label">symbolic 16 (2x)</div></div>
+  </div>
+
+  <h2>Horizontal Lockups</h2>
+  <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+    <div class="card cream"><img src="lockups/firn-lockup-light.svg" width="240" height="80"/><div class="label">lockups/firn-lockup-light.svg</div></div>
+    <div class="card dark"><img src="lockups/firn-lockup-dark.svg" width="240" height="80"/><div class="label">lockups/firn-lockup-dark.svg</div></div>
+  </div>
+</body>
+</html>
