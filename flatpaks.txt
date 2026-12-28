@@ -23,6 +23,7 @@ org.kde.koko
 org.kde.krecorder
 org.kde.krita
 org.kde.kwi
+org.kde.kweather
 org.onlyoffice.desktopeditors
 re.sonny.Junction
 today.vial.Vial
