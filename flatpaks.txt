@@ -1,3 +1,8 @@
+ai.storyteller.gridcraft
+ai.storyteller.pdfcraft
+ai.storyteller.photocraft
+ai.storyteller.vectorcraft
+ai.storyteller.wordcraft
 app.zen_browser.zen
 com.bitwarden.desktop
 com.cassidyjames.butler
@@ -21,7 +26,6 @@ org.flatpark.Parkland
 org.kde.haruna
 org.kde.koko
 org.kde.krecorder
-org.kde.krita
 org.kde.kwi
 org.kde.kweather
 org.onlyoffice.desktopeditors
